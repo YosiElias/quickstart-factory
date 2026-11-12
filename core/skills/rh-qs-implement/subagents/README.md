@@ -1,35 +1,161 @@
-# Implement Subagents
+# Subagent index
 
-This directory contains the `validation-skill` subagent used by `rh-qs-implement` ([../SKILL.md](../SKILL.md)) to resolve which quickstart a session applies to before reading the PRD/design or writing code.
+Seven prompts. **The main agent does not read these files** — it passes each by path to the `Agent`
+tool with a parameter block, per `docs/foundation/skill-directory-structure.md`. Reading them would
+cost the orchestrator most of its context for no benefit.
 
-## Subagent Prompts
+Because the main agent cannot see a prompt's expectations, this file is the interface: it records
+every prompt's input parameters and return schema. **The main agent does read this file.** When a
+prompt's parameters change, this table changes with it.
 
-### 1. validation-skill-prompt.md
+| # | Prompt | Phase | Runs |
+|---|---|---|---|
+| 1 | `validation-skill-prompt.md` | 0 | once |
+| 2 | `kb-digest-prompt.md` | 1 | once per component with `kb_sources`, in parallel |
+| 3 | `spec-validator-prompt.md` | 2 | once per spec revision |
+| 4 | `contract-author-prompt.md` | 3 | once |
+| 5 | `foundation-builder-prompt.md` | 3 | once |
+| 6 | `component-implementer-prompt.md` | 4 | once per `delivery: application` component, sequentially |
+| 7 | `helm-integrator-prompt.md` | 6 | once |
 
-| Field | Description |
-|-------|-------------|
-| **Name** | `validation-skill-prompt.md` |
-| **Purpose** | Resolve which quickstart (by slug) this session applies to |
-| **Input** | User's raw message, list of existing slugs under `../` (every entry is a quickstart), `is_entry_point: false`, calling skill name |
-| **Output** | Resolution status as JSON — resolved/needs_user_input/error, with slug and confidence |
-| **When used** | Phase 0 — before reading the PRD/design doc |
-| **Why subagent** | Mechanical slug matching against a list, self-contained — see [validation-skill-template.md](../../../../docs/foundation/validation-skill-template.md) for the full spec |
+---
 
-**Output schema:**
+## 1. validation-skill-prompt.md
 
-```json
-{
-  "resolution": "resolved|needs_user_input|error",
-  "slug": "mortgage-processor",
-  "confidence": "high|medium|low",
-  "confirm_with_user": false,
-  "question_for_user": null,
-  "error_message": null
-}
-```
+Resolves which quickstart this session is for, before any file is touched.
 
-## Important Notes
+**In:** `user_message`, `existing_slugs` (from `ls -1 ../`), `is_entry_point` (always `false`),
+`calling_skill`
 
-**DO NOT read `validation-skill-prompt.md` directly.** Pass it by file path to the Agent tool — see [../SKILL.md](../SKILL.md) Phase 0.
+**Out:** `{resolution: "resolved"|"needs_user_input"|"error", slug, confidence, confirm_with_user,
+question_for_user, error_message}`
 
-Since `rh-qs-implement` runs inside `.rhoai-qs/<slug>/` itself (the scaffolded quickstart repo), the existing-slugs listing comes from `../`, one level up — that's `.rhoai-qs/` itself, whose children are every quickstart's slug folder plus the two cross-cutting folders being excluded.
+**Main agent handling:** `resolved` + `confirm_with_user: false` → proceed. `confirm_with_user: true`
+→ state the slug and continue unless corrected. `needs_user_input` → `AskUserQuestion`. `error` →
+stop and surface `error_message`.
+
+---
+
+## 2. kb-digest-prompt.md
+
+Collapses large multi-approach KB files into one pinned decision per component, following the KB's
+`source_examples` links back to the originating quickstart repo at a pinned ref.
+
+**In:** `component_id`, `component_block` (from `architecture-spec.yaml`), `kb_sources`
+(`[{path, match_reason}]`), `technology_stack`
+
+**Out:** `{component_id, digests: [{kb_file, pinned_approach, approach_label, why_this_one,
+rejected_approaches[], source_repo, source_ref, source_read, match_reason, adopt[], reject[],
+gotchas: [{gotcha, proposed_test}], notes}]}`
+
+**Why a subagent:** the KB files are the single largest context cost in this skill. The digest is
+roughly 2% of the source material, and the orchestrator only ever needs the digest.
+
+**Main agent handling:** the digest becomes the component's `references` block in the spec, and is
+passed verbatim as `{kb}` to its implementer. A `source_ref` that is a branch name is a W1 warning.
+
+---
+
+## 3. spec-validator-prompt.md
+
+Mechanical structural validation of `implementation-spec.yaml`. No judgement, no design review.
+
+**In:** `spec_path`, `architecture_spec_path`
+
+**Out:** `{valid, blockers: [{rule, location, finding, fix}], warnings: [...], counts}`
+
+**Main agent handling:** `valid: false` → fix every blocker and re-run, once. Still invalid → stop
+and surface. Warnings go into the `human_review` block for the Phase 2 gate.
+
+---
+
+## 4. contract-author-prompt.md
+
+Writes and freezes the real interface files under `contracts/`, derived from the design — the
+repository contains no code to derive them from.
+
+**In:** `spec_path`, `architecture_spec_path`, `contracts` (the spec's `contracts` block)
+
+**Out:** `{status, contracts_written: [{id, path, kind, content_hash, owner, consumers, summary}],
+coverage: {protocols_covered, protocols_uncovered, data_flows_traced, data_flows_with_gaps},
+decisions[], open_questions[]}`
+
+**Main agent handling:** record each `content_hash` in the spec — those hashes are what Phase 4
+passes to implementers. Non-empty `protocols_uncovered` or `data_flows_with_gaps` blocks Phase 4.
+
+---
+
+## 5. foundation-builder-prompt.md
+
+Builds `packages/common`, the workspace, shared lint configuration and the repo bootstrap — the
+surface every component reads and none may modify.
+
+**In:** `spec_path`, `technology_stack`, `package_layout` (approved at the Phase 2 gate),
+`conventions`
+
+**Out:** the component-report JSON with `component_id: "foundation"`, plus `common_api_path`,
+`exports[]`, `workspace_files[]`, `makefile_targets[]`, `gates[]`
+
+**Main agent handling:** `packages/common/API.md` becomes the `common_api` parameter for every
+implementer. Must pass `make setup && make lint && make test` before Phase 4 begins.
+
+---
+
+## 6. component-implementer-prompt.md
+
+The parameterized implementer. One prompt for every component — identical instructions are
+themselves a consistency mechanism.
+
+**In:**
+
+| Parameter | Source |
+|---|---|
+| `component_id` | the work unit |
+| `package_path` | the work unit |
+| `work_unit` | the component's block from `implementation-spec.yaml`, verbatim |
+| `contracts` | contract paths + pinned `content_hash` it owns or consumes |
+| `exports_required` | signatures downstream components were promised |
+| `upstream_packages` | `[{name, api_md_path, fake_path}]` |
+| `reference_package` | the previously built package, or `none` for the first |
+| `common_api` | `packages/common/API.md` |
+| `conventions` | the spec's `conventions` block, verbatim |
+| `kb` | the component's digest from prompt 2 |
+| `files_you_may_not_touch` | `packages/common/**`, `contracts/**`, `chart/**`, sibling packages |
+| `gates` | `bash core/skills/rh-qs-implement/scripts/component-gate.sh <package_path>` |
+| `attempt` | `1`, or `n` with the gate report appended |
+
+**Out:** the component-report JSON — `{component_id, status, files_written, files_modified, exports,
+contracts_satisfied, kb_applied, acceptance_evidence, deviations, open_questions}`
+
+**Main agent handling:** run the gate after every component. On failure, re-spawn **the same prompt**
+with `attempt: n+1` and the gate report appended; max 2 retries, then stop and surface. The main
+agent never hand-fixes — that would make it the silent author. An empty `kb_applied` when a digest
+was supplied triggers a re-run. `exports` feeds the next component's `upstream_packages`.
+
+---
+
+## 7. helm-integrator-prompt.md
+
+The entire Helm surface: pinned subchart dependencies, `values.yaml`, workload templates, KServe
+InferenceServices, Jobs, Containerfiles. Never contacts a cluster.
+
+**In:** `spec_path`, `chart_components`, `rhoai_components`, `app_packages` (with their `env_vars`),
+`security_boundaries`, `kb`
+
+**Out:** the component-report JSON with `component_id: "helm"`, plus `chart{dependencies[],
+templates_written[], inference_services[], jobs[], containerfiles[]}`, `security{service_accounts,
+secrets_templated, network_policies, boundaries_covered, boundaries_uncovered}`, `verification[]`
+
+**Main agent handling:** `helm lint` and `helm template` must both exit 0 with committed defaults.
+Non-empty `boundaries_uncovered` is surfaced, not resolved by the main agent.
+
+---
+
+## Conventions shared by all seven
+
+- Each returns **only** its JSON object — no prose around it.
+- Claimed verification carries real captured command output. A paraphrase is treated as a failed
+  report.
+- `status: "blocked"` with a clear reason is a good outcome; an overstated success is the one failure
+  mode this design exists to prevent.
+- No subagent runs `oc` or `kubectl`, writes `.github/` content, or creates `compose.yml`.
