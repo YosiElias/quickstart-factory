@@ -191,8 +191,8 @@ components:
         status: unverified
 ```
 
-`files_to_create` must give **exact paths, not descriptions**. Two work units sharing a path is a
-validation blocker.
+`files_to_create` must give exact paths. Assign each path to one work unit so implementers have
+a clear write scope.
 
 `implementation_freedom` versus `constraints` is the answer to over-specification. Pin observable
 behaviour and interfaces; name explicitly what the subagent decides for itself. Over-specifying
@@ -238,40 +238,17 @@ deviations:
 This is the answer to frozen specs. When reality contradicts the spec, a subagent records it instead
 of silently diverging. Phase 7 surfaces every `spec_amendment_needed: true` entry.
 
-### `validation_rules`
+### Validation rules
 
-The checks `spec-validator` runs. Listed in the spec itself so the rules travel with the artifact.
+Use `validation_rules` to record the substantive checks that apply to this plan. Cover
+fidelity to the approved design, consistency of cross-component interfaces and data flows,
+runtime wiring, and whether the planned verification exercises those behaviors. The Phase 2
+reviewer assesses the full plan for material issues.
 
 ### `dependencies`
 
 Upstream specs with `content_hash`, per repo convention — `architecture-spec.yaml`,
 `architecture-diagram.mmd`, and `prd.md` if referenced.
-
----
-
-## Validation rules
-
-`spec-validator` runs these. Structural only — no judgement, so they are cheap and repeatable.
-
-**Blockers:**
-
-1. Every acceptance criterion has a real `verify.command`. Anything resembling `"manual review"`,
-   `"inspect output"` or an empty command fails.
-2. Every `delivery: application` component has exactly one work unit.
-3. Every contract has exactly one `owner`, and every `consumers` entry is a real component id.
-4. `build_order.units` is a valid topological order of the DAG, with no cycles remaining.
-5. **No path appears in more than one work unit's `files_to_create` or `files_to_modify`.**
-6. No `open_questions` entry has `blocking: true` without `resolved_as`.
-7. No work unit lists a file outside its own `package_path`, except the Helm integrator.
-8. `conventions` is at most 30 lines.
-9. No acceptance criterion depends on a local runtime when `technology_stack.local_runtime` says it
-   is not required.
-
-**Warnings:**
-
-- A `references[].source_ref` pinned to a branch rather than a commit or tag.
-- An unresolvable `kb_file` or `source_repo`.
-- A component in `architecture-spec.yaml` with no work unit and no triage reason.
 
 ---
 

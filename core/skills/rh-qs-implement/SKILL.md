@@ -23,10 +23,10 @@ quickstart repo:
 | File | What it carries |
 |------|-----------------|
 | `.qs-factory/designs/architecture-spec.yaml` | `components[]` with `type`, `role`, `technology`, `delivery`, `constraints`, `kb_sources`, `dependencies`; plus `technology_stack`, `integration_patterns`, `testing_strategy` |
-| `.qs-factory/designs/architecture-diagram.mmd` | The Mermaid graph. **Edge direction is authoritative** — it is the tiebreaker when declared `dependencies` are ambiguous or circular |
+| `.qs-factory/designs/architecture-diagram.mmd` | The Mermaid view of the system, including component relationships, interfaces, and flows. **Edge direction is authoritative** when declared `dependencies` are ambiguous or circular |
 
-**Nothing else may be assumed to exist.** Component count, names, types and technologies are entirely
-quickstart-specific. Never hardcode a component name, a package list, or a count.
+Component count, names, types and technologies are quickstart-specific. Derive them from the
+design files. The Phase 2 reviewer may consult the PRD if available.
 
 ## Where this runs
 
@@ -72,7 +72,7 @@ entire Helm chart.
 ```
 - [ ] 0. Resolve the quickstart slug (validation-skill subagent)
 - [ ] 1. Analyze both design files — DAG, delivery triage, interface inventory, KB digests
-- [ ] 2. Write implementation-spec.yaml, validate it → APPROVAL GATE
+- [ ] 2. Write implementation-spec.yaml, review it → APPROVAL GATE
 - [ ] 3. Freeze contracts (contract-author), build the foundation (foundation-builder)
 - [ ] 4. Component loop — one subagent per component, in build order, gate after each
 - [ ] 5. Wire up contract enforcement across the finished packages
@@ -179,30 +179,35 @@ Write `.qs-factory/pipeline/implementation-spec.yaml` following
 [output-templates/implementation-spec.md](./output-templates/implementation-spec.md) for the exact
 field shapes.
 
-Then spawn **spec-validator** — structural checks only, no judgement:
+Then spawn the **implementation spec reviewer** to assess architecture alignment and whether
+the work units fit together into a working quickstart. Set `prd_path` to
+`.qs-factory/prds/prd.md` if it exists, or `null`.
 
 ```python
 Agent(
-    description="Validate implementation-spec.yaml structure",
+    description="Review the implementation plan against the approved architecture",
     prompt=f"""
 Read and follow instructions from:
 core/skills/rh-qs-implement/subagents/spec-validator-prompt.md
 
 spec_path: .qs-factory/pipeline/implementation-spec.yaml
 architecture_spec_path: .qs-factory/designs/architecture-spec.yaml
+architecture_diagram_path: .qs-factory/designs/architecture-diagram.mmd
+prd_path: {prd_path_or_null}
 """
 )
 ```
 
-Fix reported blockers and re-validate **once**. If blockers survive a second pass, stop and surface
-them — a spec that cannot pass structural validation will not produce a working app.
+Resolve reported blockers and run the review again **once**. Ask the user when a blocker requires
+their decision. If blockers remain after the second review, stop and surface them.
 
 **Any unresolved blocking `open_question` stops this phase.** Ask the user. Guessing an unstated
 detail here is how a wrong assumption gets baked into a dozen files.
 
 **Then stop and present.** Show the user the `human_review` block — a one-page summary plus the list
 of decisions requiring approval (pinned KB approaches, cycle breaks, package layout, the contract
-list). Do not dump the whole spec. Do not write a line of code until the user approves.
+list). Surface review warnings alongside those decisions. Wait for explicit approval before writing
+code.
 
 ---
 

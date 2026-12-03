@@ -52,20 +52,22 @@ gotchas: [{gotcha, proposed_test}], notes}]}`
 roughly 2% of the source material, and the orchestrator only ever needs the digest.
 
 **Main agent handling:** the digest becomes the component's `references` block in the spec, and is
-passed verbatim as `{kb}` to its implementer. A `source_ref` that is a branch name is a W1 warning.
+passed verbatim as `{kb}` to its implementer. Pin each `source_ref` to a commit or tag.
 
 ---
 
 ## 3. spec-validator-prompt.md
 
-Mechanical structural validation of `implementation-spec.yaml`. No judgement, no design review.
+Independent pre-approval review of architecture fidelity, cross-component contracts and data
+flows, deployment wiring, and planned verification.
 
-**In:** `spec_path`, `architecture_spec_path`
+**In:** `spec_path`, `architecture_spec_path`, `architecture_diagram_path`, optional `prd_path`
 
-**Out:** `{valid, blockers: [{rule, location, finding, fix}], warnings: [...], counts}`
+**Out:** `{valid, blockers: [{location, evidence, finding, fix}], warnings: [same finding shape]}`
 
-**Main agent handling:** `valid: false` → fix every blocker and re-run, once. Still invalid → stop
-and surface. Warnings go into the `human_review` block for the Phase 2 gate.
+**Main agent handling:** Resolve blockers and re-run once. Ask the user for any decision needed
+to resolve a blocker. Stop and surface remaining blockers after the second review. Present
+warnings alongside the `human_review` decisions at the Phase 2 gate.
 
 ---
 
