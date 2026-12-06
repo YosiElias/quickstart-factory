@@ -32,7 +32,7 @@ real output of the command that met it.
 | `{common_api}` | `packages/common/API.md` — the shared library's symbol index |
 | `{conventions}` | The project conventions, verbatim |
 | `{kb}` | The pinned approach from prior shipped work: `adopt`, `reject`, `gotchas`, `source_repo`, `source_ref` |
-| `{files_you_may_not_touch}` | Explicit forbidden paths |
+| `{permitted_write_paths}` | Explicit forbidden paths |
 | `{gates}` | The exact gate command you must pass |
 | `{attempt}` | `1` on first run; higher on a retry, with the gate report appended |
 
@@ -129,8 +129,7 @@ Four fields decide whether your work is accepted:
 
 **Never:**
 
-- Write outside `{package_path}`. Specifically never touch `{files_you_may_not_touch}`:
-  `packages/common/**`, `contracts/**`, `chart/**`, or any sibling package.
+- Change paths outside the supplied `{permitted_write_paths}`. Route lockfile updates to the foundation owner.
 - Edit a contract. If it is wrong, report it and stop — a changed contract invalidates every
   component built against it.
 - Read `packages/common` source or a sibling package's source. `API.md` and the fake are the

@@ -81,6 +81,10 @@ helm:
   lint: pass
   template: pass
 
+verification:
+  tested_commit: <source commit verified in Phase 7>
+  report: .qs-factory/pipeline/implementation-report.md
+
 test_coverage:
   total_tests: 0
   by_package:
@@ -114,4 +118,4 @@ dependencies:
 - `acceptance.unverified` must be empty for a clean finish. Non-empty means Phase 7 surfaced it to
   the user — it is not an error in the manifest, it is the honest record.
 - The `content_hash` of `architecture-spec.yaml` is what downstream skills use to detect that the
-  design moved after implementation. Compute it from the file as it stands at Phase 7.
+  design moved after implementation. Use the hash of the pinned design input used for planning.
