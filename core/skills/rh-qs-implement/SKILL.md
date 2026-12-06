@@ -124,9 +124,9 @@ Dispatch the **implementation planner** with both design files, the optional PRD
 applicable user decisions. Dispatch the KB digest tasks it identifies, then return the pinned
 digests to the planner to draft the implementation spec. The planner owns revisions.
 
-Send the draft to the independent **spec reviewer** with the same inputs. Resolve conflicts and
+Run `python3 <skill>/scripts/check_spec.py <spec-path>` before presenting the plan. Send the draft to the independent **spec reviewer** with the same inputs. Resolve conflicts and
 return corrections to the planner. Present the revised `human_review`, criterion IDs and expected
-behavior, and remaining questions to the user. Resolve blocking questions and obtain explicit
+behavior, verification approaches, and remaining questions to the user. Resolve blocking questions and obtain explicit
 approval before Phase 3.
 
 ### Phase 3 — Contracts and foundation
@@ -209,7 +209,7 @@ common_api:              packages/common/API.md
 conventions:             {conventions_block_verbatim}
 kb:                      {kb_digest_for_this_component}
 files_you_may_not_touch: {[packages/common/**, contracts/**, chart/**, *sibling packages*]}
-gates:                   {per_language_gate_command}
+gates:                   {project_gate_command}
 attempt:                 {n}
 """
 )
@@ -231,25 +231,13 @@ component that had a KB digest means the prior work was ignored — re-run it.
 
 #### The gate
 
-After every component — and after the foundation — run:
+Run [the configured gate](./output-templates/gate-report.md) against the foundation and every
+component. Verify the owner's criterion-to-command mappings against the approved behavior and
+run the exact commands before accepting the work. Record mappings and evidence alongside the spec.
 
-```bash
-bash core/skills/rh-qs-implement/scripts/component-gate.sh <package_path>
-```
-
-A plain shell script: no LLM, no judgement, under a minute. It checks that nothing outside the
-component's own package changed, then runs the workspace-wide lint, type and test gates, regenerates
-contract-derived code and diffs it, and lints the chart once chart files exist.
-
-On failure, **re-spawn the same subagent** with the gate output appended and `attempt: n+1`. Maximum
-2 retries, then stop and surface to the user. **The main agent does not hand-fix** — that makes it
-the silent author and destroys the audit trail.
-
-On success, **commit the component** before dispatching the next one. The scope check compares the
-worktree against `HEAD`, so an uncommitted predecessor reads as an out-of-scope change — and the
-commit is what ties each file to the work unit that produced it.
-
----
+Route failures to the owner with the failed command and its output. Allow two retries for
+implementation failures. Pause for blocked tooling or configuration and rerun without spending
+a retry. Commit passing work before dispatching the next unit.
 
 ### Phase 5 — Verify contract enforcement
 
@@ -282,7 +270,7 @@ Deployment/Service/Route templates, KServe InferenceServices for `delivery: rhoa
 seed Jobs, and Containerfiles. It replaces the template's placeholder
 `chart/templates/test-model-access.yaml`.
 
-Verified with `helm lint` and `helm template` only. **No cluster contact, no `oc`, no `kubectl`.**
+Run the configured gate at the Helm stage, including `make helm-lint` and `make helm-template`. **No cluster contact, no `oc`, no `kubectl`.**
 
 ---
 
@@ -311,7 +299,7 @@ Link to `.rhoai-qs/{slug}/.qs-factory/flow/dashboard.md`.
   in this skill's own prose is an example, never a default.
 - Pin each KB approach once, centrally, in Phase 2.
 - Keep `conventions` under 30 lines. Longer, and subagents stop honouring it.
-- Give every acceptance criterion a real, runnable `verify.command`.
+- Approve each criterion’s verification approach. Attach the exact command when the check exists.
 
 **DON'T**
 
@@ -321,8 +309,7 @@ Link to `.rhoai-qs/{slug}/.qs-factory/flow/dashboard.md`.
 - Don't proceed past Phase 2 without explicit user approval.
 - Don't mark a criterion passed without its command output.
 
-**Success criteria:** `make lint`, `make test`, `helm lint chart/` and `helm template chart/` all
-pass; every contract has both provider and consumer verification green; `implementation-manifest.yaml`
+**Success criteria:** all applicable project gates pass; every contract has both provider and consumer verification green; `implementation-manifest.yaml`
 is written; every acceptance criterion is `passed` or explicitly surfaced as unverified.
 
 ## References

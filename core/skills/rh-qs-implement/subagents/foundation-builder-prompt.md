@@ -103,10 +103,13 @@ If a linter can catch it, delete the rule and enable the linter rule instead.
 
 ### Step 6: Verify
 
-Run the gates yourself before returning:
+Write the [gate configuration](../output-templates/gate-report.md) from the approved design.
+Probe the actual tools in their project environments without installing dependencies during the gate.
+Run the gates before returning:
 
 ```bash
-make setup && make lint && make test
+make setup
+bash <skill>/scripts/component-gate.sh --stage foundation
 ```
 
 `make test` on an empty workspace must succeed, not error on "no tests collected" — configure the

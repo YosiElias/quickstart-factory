@@ -46,6 +46,7 @@ Never created here: `.github/` (owned by `rh-qs-test-suite`), `compose.yml` (no 
 |---|---|
 | `setup` | Install all dependencies — `uv sync`, `pnpm install`. Idempotent. |
 | `lint` | Every linter and formatter check across the workspace. Non-zero on any finding. |
+| `typecheck` | Workspace type checks where applicable. Use the project configuration. |
 | `test` | Unit and contract tests across the workspace. Must succeed on an empty workspace, not error on "no tests collected". |
 | `helm-depend` | `helm dependency update` / `build` in `chart/`. |
 | `helm-lint` | `helm lint chart/`. |
@@ -59,7 +60,8 @@ Never created here: `.github/` (owned by `rh-qs-test-suite`), `compose.yml` (no 
 
 | Target | When |
 |---|---|
-| `test-integration` | There is something to integrate against without a cluster. |
+| `check-generated` | Generate into scratch space and compare against the candidate when it has generated interfaces. |
+| `test-integration` | Cover one critical first-party flow when a local test harness is feasible. |
 | `test-e2e` | `rh-qs-test-suite` adds this; implement does not. |
 | `db-upgrade` | The quickstart has a database. |
 | `push-all-images` | Images are published as part of the deploy path. |
