@@ -1,6 +1,6 @@
 # Output template — `implementation-spec.yaml`
 
-**Written by:** main agent, Phase 2
+**Written by:** implementation planner, Phase 2
 **Path:** `.qs-factory/pipeline/implementation-spec.yaml`
 **Field semantics:** [../spec-template.md](../spec-template.md)
 

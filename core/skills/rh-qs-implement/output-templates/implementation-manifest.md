@@ -1,6 +1,6 @@
 # Output template — `implementation-manifest.yaml`
 
-**Written by:** main agent, Phase 7
+**Written by:** implementation verifier, accepted by the main agent, Phase 7
 **Path:** `.qs-factory/pipeline/implementation-manifest.yaml`
 **Consumed by:** `rh-qs-test-suite`, `rh-qs-debug-and-deploy`, `rh-qs-document`
 **Contract:** [pipeline-contracts.md §2](../../../../docs/foundation/pipeline-contracts.md#2-implementation-manifestyaml)
