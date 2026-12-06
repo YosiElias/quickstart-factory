@@ -90,8 +90,8 @@ Per `references/repo-bootstrap.md`:
 - **`.pre-commit-config.yaml`** — wired to the same linters, so local and CI agree.
 - **`.env.example`** — **variable names and descriptions only, never values.** Collected from every
   work unit's `env_vars`.
-- **`chart/Chart.yaml`** — substitute the template's `my-quickstart` and `CONTRIBUTOR_NAME`
-  placeholders. Leave the rest of the chart alone; `helm-integrator` owns it.
+- Own workspace configuration and lockfiles. Coordinate dependency changes requested by other work units.
+- Own the root Makefile and include the deployment Make fragment owned by the Helm integrator.
 
 ### Step 5: `CONVENTIONS.md`
 
@@ -149,7 +149,7 @@ Additionally include:
 - Any `oc` or `kubectl` invocation, in a Makefile target or anywhere else. Cluster interaction goes
   through Helm, per `rh-qs-secure`.
 - Application code for any component. You build the shared surface; implementers build components.
-- Anything under `chart/templates/` — `helm-integrator` owns it.
+- Anything under `chart/` — `helm-integrator` owns it.
 - A secret value anywhere, including in `.env.example`.
 
 **Always:**

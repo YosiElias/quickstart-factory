@@ -6,11 +6,13 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 
 try:
     import yaml
 except ImportError:
-    raise SystemExit("[blocked] Install PyYAML for the factory gate runner.")
+    print("[blocked] Install PyYAML for the factory gate runner.", file=sys.stderr)
+    raise SystemExit(2)
 
 
 CHECKS = {

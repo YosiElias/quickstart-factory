@@ -30,8 +30,8 @@ design files. The Phase 2 reviewer may consult the PRD if available.
 
 ## Where this runs
 
-Inside `.rhoai-qs/<slug>/` — the quickstart's own repo. Pipeline files are at `.qs-factory/...` with
-no `../` prefix. Subagent prompt paths are given from the factory root
+Resolve the canonical checkout at `.rhoai-qs/<slug>/`. Work in the candidate checkout recorded
+in the [run state](./references/run-state.md). Quickstart pipeline artifacts use `.qs-factory/...`. Subagent prompt paths are given from the factory root
 (`core/skills/rh-qs-implement/...`). See
 [pipeline-convention.md](../../../docs/foundation/pipeline-convention.md#where-skills-run-and-why-it-matters-for-paths).
 
@@ -113,10 +113,8 @@ Handle the result per
 [validation-skill-template.md](../../../docs/foundation/validation-skill-template.md#main-agent-handling).
 On `resolution: error`, tell the user the design phase must run first and stop.
 
-Then confirm both design files exist. If either is missing, stop — this skill cannot proceed on one
-of them alone. Confirm a `.git/` directory exists; if `origin` is missing, warn but continue.
-
----
+Open or resume the [implementation run](./references/run-state.md) before planning. Use the recorded
+checkout, baseline, and pinned design inputs for all worker dispatches.
 
 ### Phases 1–2 — Plan and approve
 
@@ -127,7 +125,7 @@ digests to the planner to draft the implementation spec. The planner owns revisi
 Run `python3 <skill>/scripts/check_spec.py <spec-path>` before presenting the plan. Send the draft to the independent **spec reviewer** with the same inputs. Resolve conflicts and
 return corrections to the planner. Present the revised `human_review`, criterion IDs and expected
 behavior, verification approaches, and remaining questions to the user. Resolve blocking questions and obtain explicit
-approval before Phase 3.
+approval before Phase 3. Save the approved revision and exact decision in the run state.
 
 ### Phase 3 — Contracts and foundation
 
@@ -208,7 +206,7 @@ reference_package:       {previously_built_package_path_or_none}
 common_api:              packages/common/API.md
 conventions:             {conventions_block_verbatim}
 kb:                      {kb_digest_for_this_component}
-files_you_may_not_touch: {[packages/common/**, contracts/**, chart/**, *sibling packages*]}
+permitted_write_paths:   {literal paths owned by the work unit}
 gates:                   {project_gate_command}
 attempt:                 {n}
 """
@@ -217,8 +215,7 @@ attempt:                 {n}
 
 Four details carry the design:
 
-- **`files_you_may_not_touch`** closes the main drift vector — a subagent "helpfully" editing shared
-  code or a sibling package.
+- **`permitted_write_paths`** defines the work unit’s write scope.
 - **`upstream_packages`** gives the public API (`API.md`) and the in-memory fake, never the source.
   Components consume each other's public surface only.
 - **`reference_package`** is the component built immediately before. It costs nothing extra and gives
@@ -232,12 +229,13 @@ component that had a KB digest means the prior work was ignored — re-run it.
 #### The gate
 
 Run [the configured gate](./output-templates/gate-report.md) against the foundation and every
-component. Verify the owner's criterion-to-command mappings against the approved behavior and
+component. Check its literal Git scope against the saved pre-task commit. Verify the owner's criterion-to-command mappings against the approved behavior and
 run the exact commands before accepting the work. Record mappings and evidence alongside the spec.
 
 Route failures to the owner with the failed command and its output. Allow two retries for
 implementation failures. Pause for blocked tooling or configuration and rerun without spending
-a retry. Commit passing work before dispatching the next unit.
+a retry. Save each attempt, commit passing work, and accept the commit in the run state
+before dispatching the next unit.
 
 ### Phase 5 — Verify contract enforcement
 
@@ -282,7 +280,10 @@ and criterion checks. It drafts the criterion updates, report and
 route fixes to their owners, and have the verifier recheck the corrected candidate. Surface any
 unverified criteria, material deviations and unresolved questions.
 
-The main agent accepts the final result and runs the checkpoint from the factory root:
+The main agent commits the final manifest and report on top of the tested source and binds them
+to that revision using the [run state](./references/run-state.md). For a dirty canonical checkout,
+hand off the retained branch and verified delivery commit. Run the checkpoint from the factory
+root once the canonical checkout contains the verified delivery:
 
 ```bash
 python3 core/flow/pipeline-checkpoint.py --skill-name rh-qs-implement --qs-name {slug}
