@@ -265,7 +265,7 @@ dependencies:
 ## 3. implementation-manifest.yaml
 
 **Producer:** rh-qs-implement
-**Consumer:** rh-qs-deploy
+**Consumers:** rh-qs-deploy, rh-qs-debug-and-deploy
 **Category:** Manifest (records what was implemented)
 
 Documents the endpoints, database models, services, and test coverage produced by the implementation skill.
@@ -329,6 +329,23 @@ packages:
         description: "Backend API base URL"
         example: "http://localhost:8000"
 
+helm:
+  runtime_inputs:
+    - id: external-model-url
+      required: true
+      applies_to: [external-endpoint]
+      value_path: models.external.url
+      action: Set models.external.url in the external endpoint values overlay.
+    - id: external-model-key
+      required: true
+      applies_to: [external-endpoint]
+      resource_ref: {kind: Secret, name: model-credentials, key: api-key}
+      action: Create model-credentials with the api-key key in the target namespace.
+
+verification:
+  tested_commit: <Git source commit tested before committing the final evidence>
+  report: .qs-factory/pipeline/implementation-report.md
+
 test_coverage:
   total_tests: 24
   by_package:
@@ -346,6 +363,14 @@ dependencies:
     content_hash: "sha256:..."
 ```
 
+Each runtime input has a unique `id`, a boolean `required`, an operator `action`, and a
+`value_path` (dotted chart value), a `resource_ref` (kind, name, and applicable key), or both.
+A Secret reference includes its name and key. Store credential values in the referenced
+resource. An omitted or empty `applies_to` applies to every option. Otherwise, list the matching
+deployment option IDs, as discovered by the project analyzer. An explicit empty inventory
+means the chart needs no external inputs. Older manifests may omit the inventory, in which
+case the analyzer derives it from the chart and deployment documentation.
+
 ### Required fields
 
 | Field | Type | Required | Description |
@@ -356,6 +381,9 @@ dependencies:
 | `packages.<name>.db_models` | list | if uses DB | Database models with table names and fields |
 | `packages.<name>.env_vars` | list | yes | Environment variables this package requires |
 | `packages.<name>.routes` | list | if frontend | UI routes with components |
+| `helm.runtime_inputs` | list | for new Helm handoffs | Runtime inputs checked for the selected deployment option |
+| `verification.tested_commit` | string | for new handoffs | Commit whose source was verified |
+| `verification.report` | string | for new handoffs | Committed verification report path |
 | `test_coverage.total_tests` | integer | yes | Number of tests |
 | `test_coverage.test_command` | string | yes | Command to run all tests |
 | `test_coverage.test_result` | enum | yes | `pass` or `fail` |

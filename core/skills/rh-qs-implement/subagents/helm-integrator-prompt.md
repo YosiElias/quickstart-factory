@@ -241,6 +241,11 @@ make helm-template
 
 ## Output
 
+Include the chart's runtime input inventory in the report for the manifest verifier.
+Identify required values or external resources, option applicability, and the operator
+action. Record credentials as resource names and keys. Use the
+[manifest schema](../output-templates/implementation-manifest.md).
+
 Return the component-report JSON from
 [`output-templates/component-report.md`](../output-templates/component-report.md) with
 `component_id: "helm"`, plus:

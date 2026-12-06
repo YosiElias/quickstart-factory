@@ -115,6 +115,15 @@ If you find two or more qualifying paths, record each one under `deployment_opti
 
 If you find exactly one path, omit `deployment_options`, set `selected_option_id: null`, and fill `deploy_commands` as usual.
 
+### 8. Inventory runtime prerequisites
+
+Read `.qs-factory/pipeline/implementation-manifest.yaml`. Use its `helm.runtime_inputs`
+when present. For older or missing manifests, derive the same inventory in the analysis
+`runtime_inputs` field from the chart, values overlays, templates, Make targets and deployment
+docs. Trace required placeholders and external resources to the options that use them.
+Use an empty list if the old project has no required or optional inputs to inventory.
+Include an operator action for each entry. Credential references contain names and keys.
+
 ---
 
 ## Output
