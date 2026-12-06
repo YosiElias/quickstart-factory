@@ -225,7 +225,7 @@ and the contract list.
 
 ### `deviations`
 
-Starts empty. **Written by subagents during the build, not up front.**
+Starts empty. Workers report deviations and the main agent records them.
 
 ```yaml
 deviations:
