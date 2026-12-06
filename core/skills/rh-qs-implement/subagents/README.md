@@ -161,3 +161,12 @@ Non-empty `boundaries_uncovered` is surfaced, not resolved by the main agent.
 - `status: "blocked"` with a clear reason is a good outcome; an overstated success is the one failure
   mode this design exists to prevent.
 - No subagent runs `oc` or `kubectl`, writes `.github/` content, or creates `compose.yml`.
+
+### Planning and verification
+
+| Role | Prompt | Result |
+|---|---|---|
+| Implementation planner | [implementation-planner-prompt.md](implementation-planner-prompt.md) | KB digest requests or spec path and review decisions |
+| Implementation verifier | [implementation-verifier-prompt.md](implementation-verifier-prompt.md) | Check outcomes, evidence paths, affected owners, and final drafts |
+
+Use the shared worker handoff from SKILL.md in addition to role-specific inputs.
