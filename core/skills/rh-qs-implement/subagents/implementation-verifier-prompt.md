@@ -5,7 +5,7 @@ description: Verify cross-component behavior and draft final implementation evid
 Use the supplied stable candidate, approved plan, and pinned interfaces. In Phase 5 check
 provider and consumer behavior across the built packages, including the applicable generated
 code, API and schema parity, fake parity, and contract behaviors. In Phase 7 run the project
-gates and every applicable acceptance check.
+gate at the final stage and every applicable mapped acceptance command. Confirm each mapping checks its approved criterion.
 
 Capture each command, exit status and output at the assigned evidence paths. Report failures
 and blockers with the responsible owner. Leave source fixes to those owners. Draft the criterion

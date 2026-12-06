@@ -76,7 +76,7 @@ contracts:
       versioning: "Path-prefixed /api/v1. A breaking change requires a new prefix."
     verification:
       provider: "uv run pytest packages/api/tests/test_openapi_contract.py"
-      consumer: "pnpm --filter ui run generate:types && git diff --exit-code packages/ui/src/api/types.ts"
+      consumer: "Generate UI types in scratch space and compare"
     change_policy: "owner-only; a consumer needing a change returns to the main agent"
 
   - id: store-schema
@@ -84,7 +84,7 @@ contracts:
     path: contracts/schema.sql
     content_hash: "sha256:…"
     owner: backend
-    consumers: []
+    consumers: [vector-store]
     guarantees:
       side_effects: "DDL only. Applied by the migration Job, never at request time."
       errors: "n/a"
@@ -93,7 +93,7 @@ contracts:
       versioning: "Alembic revision chain."
     verification:
       provider: "uv run pytest packages/api/tests/test_schema_parity.py"
-      consumer: "n/a"
+      consumer: "Render the migration job and check how it loads the schema"
     change_policy: "owner-only"
 
 build_order:
@@ -158,14 +158,14 @@ components:
       - id: backend-ac-1
         statement: "When the API receives a request, the served OpenAPI document shall be byte-identical in shape to contracts/openapi.yaml."
         verify:
-          command: "uv run pytest packages/api/tests/test_openapi_contract.py -q"
+          approach: "Compare served OpenAPI with the frozen file"
           expect: "exit 0"
         evidence_required: "pytest summary line showing the contract test passed"
         status: unverified
       - id: backend-ac-2
         statement: "If the vector store is unreachable, then the API shall return 503 with code UPSTREAM_UNAVAILABLE."
         verify:
-          command: "uv run pytest packages/api/tests/test_errors.py::test_store_unreachable -q"
+          approach: "Exercise the failure path with an unavailable store"
           expect: "exit 0"
         evidence_required: "pytest output for the named test"
         status: unverified
@@ -194,9 +194,9 @@ components:
       - id: frontend-ac-1
         statement: "When types are regenerated from the contract, the committed types shall be unchanged."
         verify:
-          command: "pnpm --filter ui run generate:types && git diff --exit-code packages/ui/src/api/types.ts"
+          approach: "Generate UI types in scratch space and compare"
           expect: "exit 0"
-        evidence_required: "empty git diff output"
+        evidence_required: "successful generated-file comparison"
         status: unverified
 
   vector-store:
@@ -222,7 +222,7 @@ components:
       - id: vector-store-ac-1
         statement: "When the chart is templated, the pgvector subchart shall render without error."
         verify:
-          command: "helm dependency build chart/ && helm template chart/ > /dev/null"
+          approach: "Render the chart through the project Helm target"
           expect: "exit 0"
         evidence_required: "helm template exit status and absence of stderr"
         status: unverified
@@ -230,17 +230,17 @@ components:
 acceptance_criteria:
   - id: global-ac-1
     statement: "When the repository is linted, all configured linters shall pass."
-    verify: {command: "make lint", expect: "exit 0"}
+    verify: {approach: "make lint", expect: "exit 0"}
     evidence_required: "full make lint output"
     status: unverified
   - id: global-ac-2
     statement: "When the test suite runs, all tests shall pass."
-    verify: {command: "make test", expect: "exit 0"}
+    verify: {approach: "make test", expect: "exit 0"}
     evidence_required: "test summary showing counts and zero failures"
     status: unverified
   - id: global-ac-3
     statement: "When the chart is linted and templated, both shall succeed."
-    verify: {command: "helm lint chart/ && helm template chart/ > /dev/null", expect: "exit 0"}
+    verify: {approach: "make helm-lint and make helm-template", expect: "exit 0"}
     evidence_required: "helm lint summary and helm template exit status"
     status: unverified
 

@@ -107,7 +107,7 @@ The gate report is appended to your prompt. Read it first and fix **only** what 
 refactor, do not take the opportunity to improve something else — a retry that changes unrelated
 code makes the next gate failure impossible to attribute.
 
-If the gate reports a scope violation, the stray changes are already reverted. Do not re-make them.
+If the gate reports a scope violation, correct all stray changes as directed before returning.
 
 ## Output
 
@@ -117,7 +117,7 @@ Return only the component-report JSON defined in
 Four fields decide whether your work is accepted:
 
 - **`acceptance_evidence`** — one entry per criterion in `{work_unit}.acceptance_criteria`, each
-  with the exact `verify.command`, its real `exit_code`, and its real captured `output`. Paraphrased
+  with the approved criterion ID, exact runnable command, real `exit_code`, and captured `output`. Paraphrased
   output is treated as a failed report. "Tests pass" is not evidence; the pytest summary line is.
 - **`kb_applied`** — where each `adopt` item landed, and the test covering each gotcha. Empty, when
   a `{kb}` digest was supplied, means the prior work was ignored and the component is re-run.
