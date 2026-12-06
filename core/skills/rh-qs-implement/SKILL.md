@@ -81,7 +81,7 @@ reports only to their assigned output paths.
 - [ ] 0. Resolve the quickstart slug (validation-skill subagent)
 - [ ] 1. Planner analyzes the approved design and identifies KB digest tasks
 - [ ] 2. Planner drafts implementation-spec.yaml, independent reviewer reviews it → APPROVAL GATE
-- [ ] 3. Freeze contracts (contract-author), build the foundation (foundation-builder)
+- [ ] 3. Author, independently review and freeze contracts, then build the foundation
 - [ ] 4. Component loop — one subagent per component, in build order, gate after each
 - [ ] 5. Verifier checks contract enforcement across the finished packages
 - [ ] 6. Helm integration (helm-integrator)
@@ -129,15 +129,14 @@ approval before Phase 3. Save the approved revision and exact decision in the ru
 
 ### Phase 3 — Contracts and foundation
 
-Two subagents, in this order. Contracts first: the foundation and every component are built against
-them.
+The foundation and components build against reviewed, frozen contracts.
 
 **contract-author** derives the interfaces *from the architecture spec*, not from the repo — a
 generic quickstart repo contains nothing of the sort at this point:
 
 ```python
 Agent(
-    description="Author and freeze interface contracts",
+    description="Author draft interface contracts",
     prompt=f"""
 Read and follow instructions from:
 core/skills/rh-qs-implement/subagents/contract-author-prompt.md
@@ -153,8 +152,18 @@ It writes real files under `contracts/`. **OpenAPI is hand-authored, never gener
 framework** — inverting that would mean the frontend cannot be built until the backend exists, and
 every backend edit would silently reshape the frontend.
 
-Record each contract's `content_hash` back into `implementation-spec.yaml`. From this point the
-contracts are frozen: a component subagent receives an interface, it does not negotiate one.
+Send the concrete contract files and approved requirements to a separate read-only
+[contract reviewer](./subagents/contract-reviewer-prompt.md). Require a trace from each critical
+behavior to its provider, consumer, required state or side effect, and acceptance check.
+Return gaps within the approved plan to the author and re-review the corrected files.
+Freeze and record each contract hash only after review passes. Commit the reviewed contracts before
+starting the foundation.
+
+Use the same review when a frozen contract needs to change. For a material amendment, obtain and
+record the exact user decision, affected old and new contract revisions, consumers and checks
+in the run directory. Have the owner make the approved amendment and the verifier recheck the
+affected work already built. Resume only after affected checks pass and unbuilt checks are
+remapped to the revised contract.
 
 **foundation-builder** then creates the shared surface that components may read but never modify:
 
