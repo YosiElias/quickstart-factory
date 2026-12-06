@@ -61,9 +61,8 @@ Handle the result per [validation-skill-template.md](../../../docs/foundation/va
 
 ### Blog post draft
 
-1. Fetch issue: `python3 core/skills/github/rh-qs-gh-backlog-reader/scripts/read_backlog.py --issue <N>`
-2. Read repo README and architecture
-3. Draft using [assets/blog-template.md](./assets/blog-template.md) and [references/messaging-guidelines.md](./references/messaging-guidelines.md)
+1. Read repo README and architecture
+2. Draft using [assets/blog-template.md](./assets/blog-template.md) and [references/messaging-guidelines.md](./references/messaging-guidelines.md)
 
 **Required links:**
 
@@ -93,8 +92,8 @@ This removal commit is included as part of the PR being created below — review
 Dry-run first:
 
 ```bash
-python3 core/skills/github/rh-qs-ship/scripts/create_pr.py --dry-run
-python3 core/skills/github/rh-qs-ship/scripts/create_pr.py --base main
+python3 core/skills/rh-qs-ship/scripts/create_pr.py --dry-run
+python3 core/skills/rh-qs-ship/scripts/create_pr.py --base main
 ```
 
 | Mode | When |

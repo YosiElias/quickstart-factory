@@ -148,9 +148,7 @@ Each skill EPIC replaces the placeholders with skill-specific concern areas. The
 |-------|---------------|
 | rh-qs-discovery | Scope creep (don't invent requirements), technology bias (don't pre-decide stack), GPU assumptions |
 | rh-qs-architect | Model sizing, GPU dependency, data residency, chart compatibility, scope creep |
-| rh-qs-scaffold | Over-scaffolding, missing CI coverage, placeholder pollution, standards compliance |
 | rh-qs-implement | Vertical slice (thinnest path), hardcoded values, error handling, async consistency, security |
-| rh-qs-deploy | Chart version compatibility, secret exposure, GPU resource configuration, image registry accessibility |
 | rh-qs-security | False positive filtering, compliance context (HIPAA/PCI if PRD specifies), GPU security contexts |
 | rh-qs-debug-and-deploy | Namespace isolation, don't change application intent, dependency-order debugging, max 3 attempts per resource |
 | rh-qs-document | Verbosity, accuracy (every command must work), completeness, audience (user-facing not developer-facing) |

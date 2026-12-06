@@ -1,6 +1,6 @@
 # Application security checklist
 
-Use during `rh-qs-architect`, `rh-qs-implement`, and `rh-qs-deploy`. Checks the **quickstart application**, not agent tooling.
+Use during implementation, deployment, and post-deployment verification. Checks the **quickstart application**, not agent tooling.
 
 ## Secrets and credentials
 

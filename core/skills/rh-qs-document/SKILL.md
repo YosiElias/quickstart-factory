@@ -1,6 +1,6 @@
 ---
 name: rh-qs-document
-description: Generate README and catalog documentation for AI Quickstarts from verified deployment. Creates or updates README.md with deploy steps, requirements, architecture diagram, and catalog metadata. Use only after rh-qs-verify-deploy produces a green report.
+description: Generate README and catalog documentation for AI Quickstarts from verified deployment. Creates or updates README.md with deploy steps, requirements, architecture diagram, and catalog metadata. Use only after rh-qs-debug-and-deploy produces a healthy deploy state.
 ---
 
 # rh-qs-document
@@ -9,13 +9,13 @@ description: Generate README and catalog documentation for AI Quickstarts from v
 
 ## Trigger
 
-**`rh-qs-verify-deploy`** report is green (`.qs-factory/reports/verify-deploy-*.md`); CI workflows from `rh-qs-test-suite` are in place when the design requires them
+**`rh-qs-debug-and-deploy`** state is healthy (`.qs-factory/pipeline/deploy-state.yaml`); CI workflows from `rh-qs-test-suite` are in place when the design requires them
 
-Documentation runs **after** verification — not before. Every deploy command in the README must match what verify-deploy actually ran.
+Documentation runs **after** verification — not before. Every deploy command in the README must match what the deployment run actually executed.
 
 ## Where This Runs
 
-This skill works inside `.rhoai-qs/<slug>/` — the scaffolded quickstart's own repo, since `README.md` lives at that repo's root. Pipeline files, architecture spec, and reports sit right alongside the code in this same folder — reference them as plain relative paths, no `../` needed. See [pipeline-convention.md](../../../docs/foundation/pipeline-convention.md#where-skills-run-and-why-it-matters-for-paths).
+This skill works inside `.rhoai-qs/<slug>/` — the quickstart's own repo, since `README.md` lives at that repo's root. Pipeline files, architecture spec, and reports sit right alongside the code in this same folder — reference them as plain relative paths, no `../` needed. See [pipeline-convention.md](../../../docs/foundation/pipeline-convention.md#where-skills-run-and-why-it-matters-for-paths).
 
 ## What it does
 
@@ -38,9 +38,9 @@ Find the work with:
 grep -n 'CONTRIBUTOR TODO' README.md
 ```
 
-Each hit is a blockquote describing what belongs there, usually with an example. Replace the whole blockquote with real content drawn from the verify-deploy report, architecture spec, and the code. When every hit is gone, the README is done. Keep the heading structure as-is — the catalog tooling reads it.
+Each hit is a blockquote describing what belongs there, usually with an example. Replace the whole blockquote with real content drawn from deploy-state.yaml, the architecture spec, and the code. When every hit is gone, the README is done. Keep the heading structure as-is — the catalog tooling reads it.
 
-**Substitute Makefile targets for the template's raw `oc`.** The skeleton's examples use `oc new-project`, `oc get pods`, `helm uninstall`, and `oc delete project`. Those are placeholder guidance, not the commands to ship — they contradict `rh-qs-secure`, which forbids documenting raw `oc`/`kubectl`. Write `make deploy`, `make verify-deploy`, and `make undeploy` instead, matching what verify-deploy actually ran. Do not copy the examples verbatim.
+**Substitute Makefile targets for the template's raw `oc`.** The skeleton's examples use `oc new-project`, `oc get pods`, `helm uninstall`, and `oc delete project`. Those are placeholder guidance, not the commands to ship — they contradict `rh-qs-secure`, which forbids documenting raw `oc`/`kubectl`. Write `make deploy`, `make verify-deploy`, and `make undeploy` instead, matching what deployment verification actually ran. Do not copy the examples verbatim.
 
 Two of the template's placeholder strings also need replacing wherever they appear: `YOUR_QUICKSTART_NAME` and `my-quickstart`.
 
@@ -70,13 +70,13 @@ Handle the result per [validation-skill-template.md](../../../docs/foundation/va
 ### Remaining phases
 
 ```
-- [ ] 1. Read verify-deploy report — use verified commands, flags, and namespace
+- [ ] 1. Read deploy-state.yaml — use verified commands, flags, and namespace
 - [ ] 2. Explore repository (code, Helm, Makefile, compose, docs/images/)
 - [ ] 3. Read architecture spec for architecture diagram and component list
 - [ ] 4. Gather user-facing facts (hardware, RHOAI version, permissions)
 - [ ] 5. Fill in every CONTRIBUTOR TODO block in README.md, in place
 - [ ] 6. Validate every documented command exists in Makefile or Helm (no undocumented oc/kubectl)
-- [ ] 7. Cross-check README deploy steps against verify-deploy evidence
+- [ ] 7. Cross-check README deploy steps against deploy-state evidence
 - [ ] 8. Complete the ## Tags block — publication blocks without it
 - [ ] 9. Optional: write docs/demo-script.md
 ```
@@ -105,7 +105,7 @@ redhat.com catalog publication rejects a quickstart with an incomplete `## Tags`
 | Partner | Partner names, or `N/A` — the field must be present either way |
 | Contributor org | The contributing organization. The template's own TODO block does not list this one; add the line. |
 
-Record the result in `doc-manifest.yaml` under `validation.tags_complete` (see [pipeline-contracts.md](../../../docs/foundation/pipeline-contracts.md#7-doc-manifestyaml)) and do not hand off to `rh-qs-ship` while it is false.
+Record the result in `doc-manifest.yaml` under `validation.tags_complete` (see [pipeline-contracts.md](../../../docs/foundation/pipeline-contracts.md#4-doc-manifestyaml)) and do not hand off to `rh-qs-ship` while it is false.
 
 ### Demo script (optional)
 

@@ -2,8 +2,8 @@
 name: rh-qs-secure
 description: |
   Security guidance for AI Quickstarts. Split into cluster access guardrails (what the agent may do)
-  and application security (secrets, RBAC, prompt guards). Use during rh-qs-architect, rh-qs-deploy,
-  rh-qs-implement, and rh-qs-verify-deploy.
+  and application security (secrets, RBAC, prompt guards). Use during implementation,
+  deployment, and post-deployment verification.
 ---
 
 # rh-qs-secure
@@ -12,10 +12,10 @@ description: |
 
 ## Trigger
 
-- Architecture spec is being written or reviewed (`rh-qs-architect`)
+- Architecture security requirements are being reviewed
 - Implementation touches auth, secrets, RBAC, or agent tools (`rh-qs-implement`)
-- Deployment wiring secrets or ServiceAccounts (`rh-qs-deploy`)
-- Post-deploy verification includes security checks (`rh-qs-verify-deploy`)
+- Deployment wiring includes secrets or ServiceAccounts
+- Post-deployment verification includes security checks (`rh-qs-debug-and-deploy`)
 
 ## Two security layers
 
@@ -84,11 +84,11 @@ See [references/application-security.md](./references/application-security.md):
 
 ## Next skill
 
-Security review is **embedded** in the pipeline — not a terminal stage. After deploy wiring → **`rh-qs-verify-deploy`** (includes security smoke checks), then **`rh-qs-document`**.
+Security review is **embedded** in the pipeline — not a terminal stage. After implementation → **`rh-qs-debug-and-deploy`** (includes deployment and security smoke checks), then **`rh-qs-test-suite`**, then **`rh-qs-document`**.
 
 ## References
 
 - [Agent permissions and MCP guardrails](./references/agent-permissions.md)
 - [Application security checklist](./references/application-security.md)
 - [Llama Stack safety](https://llama-stack.readthedocs.io/) — when orchestration is enabled
-- Architecture spec: `.rhoai-qs/<slug>/.qs-factory/designs/architecture-spec.yaml` when invoked from the factory root (e.g. during `rh-qs-architect`), or plain `designs/architecture-spec.yaml` when invoked from inside the scaffolded quickstart repo itself (e.g. during `rh-qs-deploy`, which already runs from `.rhoai-qs/<slug>/`)
+- Architecture spec: `.rhoai-qs/<slug>/.qs-factory/designs/architecture-spec.yaml` when invoked from the factory root, or plain `designs/architecture-spec.yaml` when invoked from inside the quickstart repo at `.rhoai-qs/<slug>/`

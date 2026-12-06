@@ -57,8 +57,8 @@ created_at: "2026-07-01T12:00:00Z"
 # ─── Inputs ──────────────────────────────────────────────
 inputs:
   prior_manifests:              # Pipeline files from previous skills
-    - path: .rhoai-qs/spending-transaction-monitor/.qs-factory/pipeline/scaffold-manifest.yaml
-      skill: rh-qs-scaffold
+    - path: .rhoai-qs/spending-transaction-monitor/.qs-factory/designs/architecture-spec.yaml
+      skill: rh-qs-architect
   user_inputs: []               # Any direct user-provided data
 
 # ─── Plan ─────────────────────────────────────────────────
@@ -390,9 +390,7 @@ Each skill's `spec-template.md` extends the common fields above with skill-speci
 |-------|-----------|---------------------|
 | rh-qs-discovery | `discovery-spec.yaml` | Interview plan, PRD section targets |
 | rh-qs-architect | `.qs-factory/designs/architecture-spec.yaml` | Technology stack, component BOM (`role`, `technology`, `delivery`), `integration_patterns`, diagram path, testing strategy |
-| rh-qs-scaffold | `scaffold-spec.yaml` | Repo name, packages, CI jobs, linting config |
 | rh-qs-implement | `implementation-spec.yaml` | Endpoints, schemas, services, DB models, UI routes |
-| rh-qs-deploy | `deploy-spec.yaml` | Chart dependencies, values overrides, compose services, Containerfile specs |
 | rh-qs-security | `security-spec.yaml` | Scan targets, severity thresholds, compliance context |
 | rh-qs-update | `update-spec.yaml` | Change type, affected files, re-entry stage |
 

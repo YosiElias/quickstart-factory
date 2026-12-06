@@ -45,23 +45,18 @@ quickstart-factory/
         │   ├── prds/
         │   │   └── prd.md
         │   ├── designs/
-        │   │   ├── architecture-spec.yaml          # Also the handoff to scaffold
+        │   │   ├── architecture-spec.yaml          # Handoff to implement
         │   │   └── architecture-diagram.mmd
         │   ├── pipeline/
         │   │   ├── discovery-spec.yaml
-        │   │   ├── scaffold-spec.yaml
-        │   │   ├── scaffold-manifest.yaml          # Handoff to implement
         │   │   ├── implementation-spec.yaml
-        │   │   ├── implementation-manifest.yaml    # Handoff to deploy
-        │   │   ├── deploy-spec.yaml
-        │   │   ├── deploy-manifest.yaml            # Handoff to security
-        │   │   ├── security-report.yaml            # Handoff to debug-and-deploy
+        │   │   ├── implementation-manifest.yaml    # Handoff to debug-and-deploy
         │   │   ├── deploy-state.yaml               # Handoff to document
         │   │   └── doc-manifest.yaml               # Handoff to ship
         │   ├── flow/
         │   │   └── dashboard.md                    # pipeline-checkpoint.py
         │   └── reports/
-        │       └── verify-deploy-2026-07-29.md
+        │       └── deployment-report-2026-07-29.md
         │
         ├── chart/                           ─┐
         │   ├── Chart.yaml                    │  seeded from
@@ -71,9 +66,9 @@ quickstart-factory/
         ├── LICENSE                           │
         └── README.md                        ─┘  (catalog skeleton, incl. ## Tags)
 
-            ── added later by scaffold / implement / deploy ──
+            ── added later by implement / test-suite ──
             packages/{api,ui,db}/ · .github/workflows/ · tests/
-            Makefile · compose.yml · turbo.json · .env.example
+            Makefile · turbo.json · .env.example
 ```
 
 Note what is **not** there: no `blog-drafts/` inside the quickstart (drafts are factory-side working material — see [Factory-Side Locations](#factory-side-locations)), and no sibling folders under `.rhoai-qs/` itself.
@@ -81,8 +76,6 @@ Note what is **not** there: no `blog-drafts/` inside the quickstart (drafts are 
 ## Nested Quickstart Repos
 
 `rh-qs-discovery` seeds `quickstart-factory/.rhoai-qs/<slug>/` from the org template as a **local** git repo as soon as the slug is minted. The **user** pushes it to `rh-ai-quickstart/<slug>` after approving the PRD. From then on this folder has its own `.git/`, its own remote, its own commit history and CI, independent of the factory repo.
-
-`rh-qs-scaffold` does not create the repo — it verifies the remote is set and adds the application scaffolding on top of the template.
 
 ### `.qs-factory/` is tracked, not gitignored
 
@@ -102,11 +95,11 @@ This is a **separate concern** from the factory's own `.gitignore`, which simply
 
 Skills fall into two groups, based on whether they run inside the quickstart's repo:
 
-**At the `quickstart-factory` root** (`rh-qs-discovery`, `rh-qs-architect`, `rh-qs-scaffold`, plus factory-level skills like `pipeline-grooming`, `blog-writer`): paths are written in full, `.rhoai-qs/<slug>/.qs-factory/prds/prd.md`.
+**At the `quickstart-factory` root** (`rh-qs-discovery`, `rh-qs-architect`, plus factory-level skills): paths are written in full, `.rhoai-qs/<slug>/.qs-factory/prds/prd.md`.
 
-**Inside `.rhoai-qs/<slug>/`** (`rh-qs-implement`, `rh-qs-deploy`, `rh-qs-verify-deploy`, `rh-qs-document`, `rh-qs-test-suite`, `rh-qs-ship`): that's where the application code lives and where `make`/`helm`/etc. need to run. From there:
+**Inside `.rhoai-qs/<slug>/`** (`rh-qs-implement`, `rh-qs-debug-and-deploy`, `rh-qs-document`, `rh-qs-test-suite`, `rh-qs-ship`): that's where the application code lives and where `make`/`helm`/etc. need to run. From there:
 
-- Reading/writing bookkeeping files uses the `.qs-factory/` prefix: `.qs-factory/prds/prd.md`, `.qs-factory/designs/architecture-spec.yaml`, `.qs-factory/pipeline/deploy-spec.yaml`, `.qs-factory/reports/...`
+- Reading/writing bookkeeping files uses the `.qs-factory/` prefix: `.qs-factory/prds/prd.md`, `.qs-factory/designs/architecture-spec.yaml`, `.qs-factory/pipeline/deploy-state.yaml`, `.qs-factory/reports/...`
 - Listing other quickstarts (for slug resolution) means going up one level: `ls -1 ../`.
 
 `pipeline-checkpoint.py` is the exception that needs no care here — it anchors every path off the factory root itself, so it writes to the same place from either working directory.
@@ -138,9 +131,7 @@ Generated during the Analyze phase, consumed by validators and implementers.
 | File | Producing Skill | Purpose |
 |------|----------------|---------|
 | `discovery-spec.yaml` | rh-qs-discovery | Interview plan |
-| `scaffold-spec.yaml` | rh-qs-scaffold | Repo structure plan |
 | `implementation-spec.yaml` | rh-qs-implement | Endpoints, schemas, services |
-| `deploy-spec.yaml` | rh-qs-deploy | Chart deps, values, Containerfiles |
 | `security-spec.yaml` | rh-qs-security | Scan targets, severity thresholds |
 | `update-spec.yaml` | rh-qs-update | Change type, affected files |
 
@@ -157,17 +148,14 @@ Output artifacts that the next pipeline stage consumes. These are the inter-skil
 
 | File | Producer | Consumer | Location |
 |------|----------|----------|----------|
-| `architecture-spec.yaml` | rh-qs-architect | rh-qs-scaffold | `designs/` |
-| `scaffold-manifest.yaml` | rh-qs-scaffold | rh-qs-implement | `pipeline/` |
-| `implementation-manifest.yaml` | rh-qs-implement | rh-qs-deploy | `pipeline/` |
-| `deploy-manifest.yaml` | rh-qs-deploy | rh-qs-security | `pipeline/` |
-| `security-report.yaml` | rh-qs-security | rh-qs-debug-and-deploy | `pipeline/` |
+| `architecture-spec.yaml` | rh-qs-architect | rh-qs-implement | `designs/` |
+| `implementation-manifest.yaml` | rh-qs-implement | rh-qs-test-suite, rh-qs-debug-and-deploy | `pipeline/` |
 | `deploy-state.yaml` | rh-qs-debug-and-deploy | rh-qs-document | `pipeline/` |
 | `doc-manifest.yaml` | rh-qs-document | rh-qs-ship | `pipeline/` |
 
 See [pipeline-contracts.md](pipeline-contracts.md) for the YAML schema of each handoff file.
 
-Note: `.qs-factory/designs/architecture-spec.yaml` serves double duty — it is both the architect's spec file and the handoff manifest to scaffold. It has no `-refined` variant; user approval happens on the spec itself.
+Note: `.qs-factory/designs/architecture-spec.yaml` serves double duty — it is both the architect's spec file and the handoff manifest to implementation. It has no `-refined` variant; user approval happens on the spec itself.
 
 ### 3. Internal working files
 
@@ -177,11 +165,6 @@ Files used within a single skill's execution, not consumed by other skills.
 |-------------|-------|---------|
 | `test-spec.yaml` | rh-qs-implement | Test inventory from test-writer |
 | `test-results.yaml` | rh-qs-implement | Test run outcomes |
-| `deploy-validation.yaml` | rh-qs-deploy | Deploy reviewer results |
-| `qs-security-code.yaml` | rh-qs-security | Code scanner findings |
-| `qs-security-containers.yaml` | rh-qs-security | Container scanner findings |
-| `qs-security-helm.yaml` | rh-qs-security | Helm scanner findings |
-| `qs-security-deps.yaml` | rh-qs-security | Dependency scanner findings |
 | `qs-deploy-analysis.yaml` | rh-qs-debug-and-deploy | Deploy command analysis |
 | `qs-e2e-results.yaml` | rh-qs-debug-and-deploy | E2E test results |
 | `qs-update-analysis.yaml` | rh-qs-update | Change analysis |
@@ -213,9 +196,9 @@ Three more categories sit alongside `pipeline/` inside `.qs-factory/`, but are h
 | Directory | File | Producing Skill | Purpose |
 |-----------|------|------------------|---------|
 | `prds/` | `prd.md` | rh-qs-discovery | The PRD — the actual handoff artifact to rh-qs-architect |
-| `designs/` | `architecture-spec.yaml`, `architecture-diagram.mmd` | rh-qs-architect | Architecture spec and Mermaid diagram — handoff artifacts to rh-qs-scaffold |
+| `designs/` | `architecture-spec.yaml`, `architecture-diagram.mmd` | rh-qs-architect | Architecture spec and Mermaid diagram — handoff artifacts to rh-qs-implement |
 | `flow/` | `dashboard.md` | pipeline-checkpoint.py | Live pipeline progress view |
-| `reports/` | `verify-deploy-<date>.md`, etc. | rh-qs-verify-deploy | Per-quickstart reports |
+| `reports/` | Deployment and validation reports | rh-qs-debug-and-deploy | Per-quickstart reports |
 
 The slug isn't repeated in these filenames — the parent `.rhoai-qs/<slug>/` folder already disambiguates which quickstart a file belongs to. Filenames only need to name the *type* of artifact (`prd`, `architecture-spec`) or add a date when multiple versions can exist over time (`reports/`).
 
@@ -229,9 +212,9 @@ quickstart-factory/
 └── .reports/          ← cross-cutting reports, not tied to one quickstart
 ```
 
-**`.blog-drafts/<slug>-YYYY-MM-DD.md`** — draft announcements from `rh-qs-ship` and `blog-writer`. These are review-before-publication working material with no business in a published quickstart repo. The filename is always slug-prefixed, so one naming rule covers every quickstart whether or not it has a slug folder.
+**`.blog-drafts/<slug>-YYYY-MM-DD.md`** — draft announcements from `rh-qs-ship`. These are review-before-publication working material with no business in a published quickstart repo. The filename is always slug-prefixed, so one naming rule covers every quickstart whether or not it has a slug folder.
 
-**`.reports/<name>-YYYY-MM-DD.md`** — reports that survey the whole backlog rather than one quickstart: `gap-analysis-<date>.md` from `rh-qs-discovery`'s gap-analysis mode (which runs *before* any slug exists), `grooming-report-<date>.md` from `pipeline-grooming`, and coverage analyses from `quickstart-identifier`. Created on demand.
+**`.reports/<name>-YYYY-MM-DD.md`** — cross-quickstart reports, such as a gap analysis generated from user-supplied backlog or catalog data. Created on demand.
 
 Per-quickstart reports are a different thing entirely and stay in `.qs-factory/reports/`.
 
@@ -267,7 +250,7 @@ Different quickstarts share the same `quickstart-factory` repo, but each has its
 
 ### Same quickstart
 
-Running the same quickstart concurrently (e.g., two agents both running `rh-qs-deploy` for `mortgage-processor` at the same time) is NOT safe. Both would write to the same `.rhoai-qs/mortgage-processor/.qs-factory/pipeline/deploy-spec.yaml`, causing race conditions.
+Running the same quickstart concurrently (e.g., two agents both running `rh-qs-implement` for `mortgage-processor` at the same time) is NOT safe. Both would write to the same `.rhoai-qs/mortgage-processor/.qs-factory/pipeline/implementation-spec.yaml`, causing race conditions.
 
 This is a known constraint. The factory is designed for one pipeline execution per quickstart at a time.
 

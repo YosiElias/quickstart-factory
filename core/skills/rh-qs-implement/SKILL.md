@@ -53,7 +53,7 @@ entire Helm chart.
 | `.github/workflows/**` — all CI | `rh-qs-test-suite` |
 | `README.md`, `docs/**` | `rh-qs-document` |
 | Any `oc` or `kubectl` invocation | `rh-qs-secure` — agents use Helm/Makefile targets only |
-| Cluster deployment and debugging | `rh-qs-deploy`, `rh-qs-debug-and-deploy` |
+| Cluster deployment and debugging | `rh-qs-debug-and-deploy` |
 | `compose.yml` or any local-runtime file | Nobody — OpenShift is the only deploy target |
 
 ## Supporting documents
@@ -386,7 +386,7 @@ Verified with `helm lint` and `helm template` only. **No cluster contact, no `oc
 
 **1.** Write `.qs-factory/pipeline/implementation-manifest.yaml` per
 [output-templates/implementation-manifest.md](./output-templates/implementation-manifest.md) and
-[pipeline-contracts.md](../../../docs/foundation/pipeline-contracts.md#3-implementation-manifestyaml)
+[pipeline-contracts.md](../../../docs/foundation/pipeline-contracts.md#2-implementation-manifestyaml)
 — endpoints, services, db_models, env_vars, routes, test_coverage, plus a `content_hash` of
 `architecture-spec.yaml` so downstream skills can detect staleness.
 
@@ -400,14 +400,7 @@ criterion whose command fails stays `unverified`.
 - every entry in `deviations[]` marked `spec_amendment_needed`
 - every unresolved non-blocking `open_question`
 
-**4.** Checkpoint:
-
-```bash
-python3 core/flow/pipeline-checkpoint.py --skill-name rh-qs-implement --qs-name {slug}
-```
-
-Print: "Pipeline dashboard updated — track progress at
-[dashboard.md](.rhoai-qs/{slug}/.qs-factory/flow/dashboard.md)"
+**4.** Run the required [Pipeline checkpoint](#pipeline-checkpoint) at the end of this skill.
 
 ---
 
@@ -443,3 +436,13 @@ is written; every acceptance criterion is `passed` or explicitly surfaced as unv
 - [references/design-checklist.md](./references/design-checklist.md) — pre-build sanity checks
 - [subagents/README.md](./subagents/README.md) — subagent index, parameters and return schemas
 - All `subagents/*-prompt.md` — **pass by file path only, do NOT read directly**
+
+## Pipeline checkpoint
+
+Run the checkpoint:
+
+```bash
+python3 core/flow/pipeline-checkpoint.py --skill-name rh-qs-implement --qs-name {qs-name}
+```
+Print the dashboard link to the user:
+"Pipeline dashboard updated — track progress at [dashboard.md](.rhoai-qs/{qs-name}/.qs-factory/flow/dashboard.md)"

@@ -31,10 +31,8 @@ not a dump.
 
 **Read first:**
 
-- `core/skills/rh-qs-deploy/references/helm-llamastack.md` — subchart wiring, `global.models`, the
+- `core/skills/rh-qs-implement/references/helm-llamastack.md` — subchart wiring, `global.models`, the
   pgvector placement decision, the env-wiring table. The richest source; read it fully.
-- `core/skills/rh-qs-deploy/references/helm-minio.md` — object-storage wiring and the "keys the
-  subchart silently ignores" trap.
 - `core/skills/rh-qs-secure/references/application-security.md` — the rules below are a summary; it
   is the authority.
 - `core/skills/rh-qs-implement/references/repo-bootstrap.md` — the Makefile target contract you must

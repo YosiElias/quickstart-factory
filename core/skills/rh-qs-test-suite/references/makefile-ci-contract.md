@@ -30,7 +30,7 @@ override.
 
 | Target | CI usage |
 |--------|----------|
-| `lint` / per-linter targets | flake8, black, isort, ruff—match scaffold choices |
+| `lint` / per-linter targets | flake8, black, isort, ruff—match repository choices |
 | `lint-mypy-per-directory` | Optional; mypy per package |
 | `check-logging` | Custom logging policy (if adopted) |
 | `test-all` / `test` | pytest across packages |
@@ -81,7 +81,7 @@ Examples from it-self-service-agent—replace with design-specific targets:
 
 ## Nightly contract (canonical names)
 
-`subagents/nightly-tests-prompt.md` expects the canonical names `rh-qs-deploy`/`rh-qs-scaffold` already establish: `deploy` (install), `test`, `undeploy` (uninstall), `verify-deploy` (smoke test). Any quickstart that went through `rh-qs-deploy` should already have all three. For older quickstarts missing one, the subagent searches for an equivalent existing target (e.g. `install-full`, `helm-install-prod`, `e2e-ui`, `helm-uninstall`) rather than renaming anything — it uses whatever real name it finds and records the mapping in `.qs-factory/pipeline/nightly-tests-manifest.yaml`.
+`subagents/nightly-tests-prompt.md` expects the canonical names `rh-qs-implement` establishes: `deploy` (install), `test`, `undeploy` (uninstall), `verify-deploy` (smoke test). Any quickstart that went through `rh-qs-implement` should already have all three. For older quickstarts missing one, the subagent searches for an equivalent existing target (e.g. `install-full`, `helm-install-prod`, `e2e-ui`, `helm-uninstall`) rather than renaming anything — it uses whatever real name it finds and records the mapping in `.qs-factory/pipeline/nightly-tests-manifest.yaml`.
 
 ## Environment variables workflows pass
 

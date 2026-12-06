@@ -82,9 +82,9 @@ This directory contains specialized subagent prompts that handle focused tasks d
 |-------|-------------|
 | **Name** | `backlog-matcher-prompt.md` |
 | **Purpose** | Check if the user's quickstart idea duplicates or overlaps with existing backlog issues |
-| **Input** | Idea summary (1-3 sentences), idea keywords, full backlog data from gh-backlog-reader |
+| **Input** | Idea summary (1-3 sentences), idea keywords, user-supplied backlog context |
 | **Output** | Match report as JSON — match status, matched issues, and recommendation |
-| **When used** | Phase 2 (Backlog Check) — before the interview begins |
+| **When used** | Phase 2 (Optional Backlog Context) — before the interview, only when the user supplies backlog data |
 | **Why subagent** | Mechanical comparison across multiple dimensions, no interpretation needed, self-contained |
 
 **Output schema:**

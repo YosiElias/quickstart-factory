@@ -24,7 +24,7 @@ Quickstart Factory equips your AI coding assistant (Claude, Cursor, Gemini, or C
 - Bash, `jq`, and `yq` for the cluster policy hook
 - An AI coding client: [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [Cursor](https://cursor.sh), [Gemini Code Assist](https://cloud.google.com/gemini/docs/codeassist/overview), or [Codex](https://openai.com/index/codex/)
 
-Building and deploying also require the quickstart's tools (such as Make, Helm, and Podman) and OpenShift access. The deployment skill checks cluster access before proceeding.
+Building and deploying also require the quickstart's tools (such as Make, Helm, and Podman) and OpenShift access. The deployment and debugging skill checks cluster access before proceeding.
 
 ### Setup
 
@@ -86,9 +86,6 @@ At the end of each skill, the agent provides a link to `.rhoai-qs/<slug>/.qs-fac
 
 It shows the flow, progress, output links, **Review Before Continuing** guidance, and the next command. Use it to review completed work and pick up where you left off. Check linked artifacts and validation results before continuing; warnings indicate outputs that were not found automatically and must be checked manually.
 
-![Pipeline dashboard](screenshots/pipeline-dashboard.png)
-
-
 ## Working with and maintaining existing quickstarts
 
 You can also use these skills with an existing quickstart. First clone its repo into `.rhoai-qs/<slug>/` under the factory root. Then start a new chat and invoke a skill with the same slug. For example: `/rh-qs-debug-and-deploy qs-name=document-assistant`.
@@ -103,43 +100,6 @@ You can also use these skills with an existing quickstart. First clone its repo 
 | **qs-extract-knowledge** | Extract reusable patterns from completed quickstarts and enrich the shared knowledge base. |
 | **validate-skill** | Run Factory skills against fixtures and compare their output with expected repositories. |
 
-## Backlog management
-
-Say **"hello"** or run `/rh-qs-session-start` for backlog browsing, issue creation, grooming, gap analysis, and blog drafts. See the [walkthrough with screenshots](screenshots/README.md).
-
-<details>
-<summary>Backlog tools and CLI usage</summary>
-
-![Backlog dashboard](screenshots/06-dashboard.png)
-
-![Blog draft](screenshots/12-blog-draft-preview.png)
-
-You can also run the scripts directly:
-
-```bash
-# Backlog summary
-python3 core/skills/gh-backlog-reader/scripts/read_backlog.py --summary
-
-# Single issue with comments and linked repos
-python3 core/skills/gh-backlog-reader/scripts/read_backlog.py --issue 39
-
-# Issues by a specific author
-python3 core/skills/gh-backlog-reader/scripts/read_backlog.py --author ccamacho
-
-# Search for topics
-python3 core/skills/gh-backlog-reader/scripts/read_backlog.py --search "Financial Services"
-
-# Filter by label
-python3 core/skills/gh-backlog-reader/scripts/read_backlog.py --label Acknowledged
-
-# Create an issue (dry-run first)
-python3 core/skills/gh-issue-creator/scripts/create_issues.py \
-  --name "GraphRAG" \
-  --technology "Llama Stack" \
-  --dry-run
-```
-
-</details>
 
 ## Resources
 
@@ -155,7 +115,7 @@ AGENTS.md               ← AI agent guidelines (read by all clients)
 CLAUDE.md               ← Imports AGENTS.md (for Claude Code)
 GEMINI.md               ← Symlink → AGENTS.md (for Gemini)
 core/
-  skills/               ← Pipeline, backlog, and maintenance skills + knowledge base
+  skills/               ← Pipeline and maintenance skills + knowledge base
   flow/                 ← Pipeline registry and dashboard checkpoint script
   oc-policy-gate/       ← Namespace and operation policy hook
   scripts/

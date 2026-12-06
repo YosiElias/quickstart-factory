@@ -8,7 +8,7 @@ As skills under `core/skills/` change, we need a repeatable way to prove a skill
 
 - **Ownership:** the test quickstart's own repo is **private, under one of our personal GitHub accounts** (mtalvi's or Yossi's) — **not** under the `rh-ai-quickstart` org. Access is limited to the two of us.
 - **One long-lived slug**, not a fresh one per cycle. The commit template below uses a `(test)` suffix on the quickstart name because we expect to run the same test quickstart through the same skills over and over as the factory changes — test history accumulates as commits over time. Only reset the slug if a clean re-run is deliberately useful (e.g. a major pipeline restructuring).
-- **In scope:** `rh-qs-discovery` → `rh-qs-architect` (+ `rh-qs-secure`) → `rh-qs-scaffold` → `rh-qs-implement` → `rh-qs-verify-build` → `rh-qs-deploy` → `rh-qs-test-suite` → `rh-qs-verify-deploy` → `rh-qs-document`. Backlog-management skills (`gh-backlog-reader`, `pipeline-grooming`, etc.) can also be exercised this way if we want to test a change to one of them.
+- **In scope:** `rh-qs-discovery` → `rh-qs-architect` (+ `rh-qs-secure`) → `rh-qs-implement` → `rh-qs-debug-and-deploy` → `rh-qs-test-suite` → `rh-qs-document`. Maintenance skills can also be exercised this way when a change affects their behavior.
 - **Out of scope for now:** `rh-qs-ship`. See [§6](#6-out-of-scope-rh-qs-ship) for why, and how we'd extend this later if we change our minds.
 
 ## 2. How the Test Quickstart Is Set Up
@@ -16,7 +16,7 @@ As skills under `core/skills/` change, we need a repeatable way to prove a skill
 The test quickstart is not special-cased — it goes through the exact same convention as any real quickstart, because that's what makes the test meaningful:
 
 - It lives under `.rhoai-qs/<slug>/` inside our local `quickstart-factory` checkout, per [pipeline-convention.md](foundation/pipeline-convention.md). Every skill still resolves the slug via the `validation-skill` subagent (Phase 0) before touching any files, exactly as it would for a real quickstart.
-- Starting at `rh-qs-scaffold`, `.rhoai-qs/<slug>/` becomes the working directory of a real, separate git repository (via `git init`, not `git clone` — see pipeline-convention.md). **The one manual override from normal usage:** point `rh-qs-scaffold`'s `gh repo create` step at our personal private repo instead of the `rh-ai-quickstart/<slug>` default.
+- Starting at `rh-qs-discovery`, `.rhoai-qs/<slug>/` is the working directory of a real, separate git repository.
 - `.rhoai-qs/` is gitignored inside `quickstart-factory` itself (see [.gitignore](../.gitignore), the `.rhoai-qs/` rule). That means none of our test evidence can live in `quickstart-factory`'s own git history — it all has to be committed **inside the nested test-quickstart repo**, under a new tracked folder:
 
   ```
@@ -102,9 +102,9 @@ Factory: <short_hash>
 <optional comment>
 ```
 
-`<client>: <model>` records which AI client and model ran the session (e.g. `Claude: Opus 4.6 (1M context)` or `Cursor: <model>`). This matters because model choice affects the two client-specific guardrails in §4 — a model swap is often the real explanation when a skill's behavior changes between two test runs, not the skill itself.
+`<client>: <model>` records which AI client and model ran the session (e.g. `Codex: GLM 5.3` or `Cursor: <model>`). This matters because model choice affects the two client-specific guardrails in §4 — a model swap is often the real explanation when a skill's behavior changes between two test runs, not the skill itself.
 
-**Recommended default:** Claude Opus 4.6 with the 1M context window, for Claude Code test runs. The larger context window matters here specifically because pipeline sessions (e.g. `rh-qs-implement`, `rh-qs-deploy`) can run long with multiple subagents — 1M context reduces the risk of auto-compaction losing context mid-run and confounding the test. Use whatever the Cursor-side equivalent is when testing from Cursor, and still record it.
+**Recommended default:** GLM 5.3 for routine pipeline stages. Use a heavier model for architecture-heavy runs, especially `rh-qs-architect`. Use the equivalent model supported by the selected client when testing from another client, and still record it.
 
 **Example:**
 
@@ -138,7 +138,7 @@ Filling in a few things the original guardrail list didn't cover yet:
 - **No defined action when the ~100K token ceiling is breached** → don't just log it: fix the skill if the overage is large, or review and try to lower it if the overage is small (§3 step 5, updated per PR review feedback from Yossi).
 - **No Cursor/Claude parity note** → §4.
 - **`rh-qs-ship` scope boundary was implicit** → made explicit, with a note on how to extend it later (§6).
-- **No record of which client/model ran a given test** → added a `<client>: <model>` line to the commit template, with Claude Opus 4.6 (1M context) as the recommended default (§5, added per PR review feedback from Yossi).
+- **No record of which client/model ran a given test** → added a `<client>: <model>` line to the commit template, with GLM 5.3 as the routine-stage default and a heavier model for `rh-qs-architect` (§5, added per PR review feedback from Yossi).
 
 ## Follow-Up (Not Yet Done)
 

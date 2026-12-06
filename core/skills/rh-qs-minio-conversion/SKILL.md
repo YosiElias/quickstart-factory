@@ -283,7 +283,6 @@ Draft: Service DNS (`fullnameOverride`), bucket names, auth, PVC size, bootstrap
 - [ ] 4. helm dependency update — no minio chart left under charts/ (unless deliberately retained unused — prefer remove)
 ```
 
-Subchart reference (inverse / MinIO add): [rh-qs-deploy/references/helm-minio.md](../rh-qs-deploy/references/helm-minio.md).
 
 ### Phase 4: Add the aws-compatible-storage Helm chart
 
@@ -446,7 +445,6 @@ Rendered manifests must include aws-compatible-storage Deployment/Service/Routes
 
 - Shared chart: [ai-architecture-charts/aws-compatible-storage](https://github.com/rh-ai-quickstart/ai-architecture-charts/tree/main/aws-compatible-storage) — [README](https://github.com/rh-ai-quickstart/ai-architecture-charts/blob/main/aws-compatible-storage/README.md), [values.yaml](https://github.com/rh-ai-quickstart/ai-architecture-charts/blob/main/aws-compatible-storage/helm/values.yaml)
 - Upstream runtime: [rh-aiservices-bu/s4](https://github.com/rh-aiservices-bu/s4) — [Deployment docs](https://github.com/rh-aiservices-bu/s4/tree/main/docs/deployment)
-- Inverse (add MinIO): [rh-qs-deploy/references/helm-minio.md](../rh-qs-deploy/references/helm-minio.md)
 - **`rh-qs-secure`** — no raw cluster commands
 - **`rh-qs-debug-and-deploy`** — post-migration cluster deploy, test, and debug/fix (preferred over verify-deploy alone for conversion gaps)
 - **`rh-qs-bump-versions`** — later dependency / image bumps

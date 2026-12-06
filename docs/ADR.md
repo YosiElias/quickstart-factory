@@ -13,6 +13,10 @@ Authors: Matan Talvi, Yossi Elias
 > decision as taken, not the current layout. For the layout in force, see
 > [foundation/pipeline-convention.md](foundation/pipeline-convention.md).
 
+> **Historical record.** Skill names and pipeline stages below reflect the proposal when this ADR was written. Removed skills are retained here only as historical context; see [NEW_QUICKSTART_SKILLS.md](NEW_QUICKSTART_SKILLS.md) for the active pipeline.
+
+An updated version of this ADR will be published soon.
+
 ## Context
 
 The Quickstart Factory currently operates a 7-stage pipeline with 10 skills (7 pipeline + 3 utility). Each skill is a flat `SKILL.md` that the agent reads and follows directly — no subagent orchestration, no feedback loops, no validation beyond `make lint && make test`, no hooks, and no knowledge base.
@@ -899,7 +903,7 @@ Every new skill introduced in this ADR (rh-qs-security, rh-qs-debug-and-deploy, 
 - [agentskills.io](https://agentskills.io) — skill spec standard
 - [ai-architecture-charts](https://github.com/rh-ai-quickstart/ai-architecture-charts) — Helm chart repo
 - [ai-quickstart-template](https://github.com/rh-ai-quickstart/ai-quickstart-template) — monorepo template
-- [docs/skills-development.md](../skills-development.md) — existing development guide
+- [docs/NEW_QUICKSTART_SKILLS.md](NEW_QUICKSTART_SKILLS.md) — current pipeline guide
 - [ABEvalFlow](https://github.com/RHEcosystemAppEng/ABEvalFlow) — evaluation benchmark platform for AI skills
 - [skill-validator](https://github.com/agent-ecosystem/skill-validator) — agentskills.io spec validation tool
 - [rhoai-blueprint-skill-kit](https://github.com/rh-ai-quickstart/rhoai-blueprint-skill-kit) — reference implementation for advanced skill patterns (subagent orchestration, KB scoring, deploy-and-debug, knowledge extraction)

@@ -17,7 +17,7 @@ Thoroughness matters more than speed here. A missed duplicate wastes weeks of im
 **Input Parameters:**
 - `{idea_summary}`: Concise summary of the user's quickstart idea (1-3 sentences)
 - `{idea_keywords}`: Key technologies, use cases, and industry terms extracted from the idea
-- `{backlog_data}`: Full backlog output from `gh-backlog-reader` (issue numbers, titles, bodies, labels, assignees)
+- `{backlog_data}`: User-supplied backlog context (issue numbers, titles, bodies, labels, assignees); may be empty
 
 ### Step 1: Extract feature dimensions from the idea
 
