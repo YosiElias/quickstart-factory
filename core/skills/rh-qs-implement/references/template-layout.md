@@ -1,134 +1,131 @@
-# Template monorepo layout
+# Monorepo layout and per-package conventions
 
-Canonical structure from the validated `ai-quickstart-template` monorepo (see commit `2e6d181` or later template releases with `packages/`).
+The conventional shape of a quickstart repository. **Not a mandate** — the package layout is decided
+per quickstart from the architecture spec's components and approved at the Phase 2 gate. A
+three-component quickstart does not get an unused `packages/ingestion/`, and a quickstart with nine
+agent tools may well have nine packages. What follows is the shape to depart from deliberately, not
+the shape to fill in.
 
 ## Directory tree
 
 ```
 <quickstart-slug>/
+├── .qs-factory/             # factory bookkeeping (designs/, pipeline/) — not application code
+├── contracts/               # frozen interfaces, written in Phase 3
 ├── packages/
-│   ├── api/                 # FastAPI (uv, pyproject.toml, Containerfile)
+│   ├── common/              # shared library + API.md — every package imports it, none modifies it
+│   ├── configs/             # shared ruff, mypy, eslint, tsconfig, prettier
+│   ├── api/                 # HTTP service (uv, pyproject.toml, Containerfile)
 │   │   ├── src/
-│   │   │   ├── main.py
-│   │   │   ├── core/config.py
-│   │   │   ├── routes/
-│   │   │   └── schemas/
 │   │   └── tests/
 │   ├── ui/                  # React + Vite (pnpm, Containerfile)
 │   │   └── src/
-│   │       ├── routes/      # TanStack Router (file-based)
-│   │       ├── components/
-│   │       ├── services/    # API client
-│   │       └── hooks/
 │   ├── db/                  # SQLAlchemy + Alembic
 │   │   ├── src/db/
 │   │   └── alembic/versions/
-│   ├── ingestion/           # Optional: RAG ingest jobs/scripts
-│   └── configs/             # Shared eslint, prettier, ruff
-├── chart/                   # App chart (api, ui, db, routes, migration job)
-├── compose.yml              # Local Postgres (podman-compose)
-├── Makefile                 # setup, dev, test, deploy, db-*
-├── turbo.json
-├── package.json             # Root pnpm + turbo scripts
-├── .env.example
-└── docs/images/             # Architecture diagrams for README
+│   └── <component>/         # one per `delivery: application` component
+├── chart/                   # the Helm chart — always `chart/`, never `deploy/helm/<slug>/`
+├── Makefile
+├── turbo.json               # Node workspaces only
+├── pnpm-workspace.yaml      # Node workspaces only
+├── pyproject.toml           # uv workspace root
+├── .env.example             # names and descriptions only
+├── .gitignore
+├── CONVENTIONS.md
+└── docs/images/             # diagrams for the README, authored later by rh-qs-document
 ```
 
-## Package dependencies
+There is **no `compose.yml`** and no local-runtime target. OpenShift is the only deploy target.
+Tests, linters and type checkers run on the dev machine; the application itself does not.
+
+## Package dependency shape
 
 ```
-ui  ──HTTP──►  api  ──import──►  db
-ingestion (optional) ──writes──► db / pgvector
+ui  ──HTTP (openapi.yaml)──►  api  ──import──►  db
+tools / workers             ──►  api or the orchestration layer
+ingestion (when present)    ──writes──►  db / vector store
+every package               ──imports──►  common
 ```
 
-## Rename checklist
+Dependencies flow one way. A cycle between two application packages means the shared part belongs in
+`common`.
 
-Replace every occurrence of `ai-quickstart-template` with `<slug>`:
+## Per-package conventions
 
-| Location | Examples |
-|----------|----------|
-| Helm | `Chart.yaml` name, `values.yaml` image repos, template labels |
-| Compose | service name, volume name, `POSTGRES_DB` |
-| Python/Node | package names in `pyproject.toml` / `package.json` if scoped |
-| Makefile | `db-start` service names, image build tags |
-| Env | `DATABASE_URL`, database name in `.env.example` |
+**Python service**
 
-## Common commands
+- Settings through the `common` settings base. Never read `os.environ` directly.
+- Routes in `src/routes/`, registered in `main.py`; schemas in `src/schemas/`.
+- Tests in `tests/` with `conftest.py` fixtures; depend on upstream packages' fakes, not live services.
+- Ruff + strict mypy from `packages/configs/`.
 
-```bash
-make setup          # pnpm install + Python deps (uv)
-make db-start       # podman-compose up database
-make db-upgrade     # alembic upgrade head
-make dev            # UI + API dev servers
-make test
-make lint
-make containers-build
-make deploy         # Helm to OpenShift (requires logged-in oc/helm)
+**UI**
+
+- File-based routes under `src/routes/`; API calls isolated in `src/services/`; server state in
+  `src/hooks/` via TanStack Query.
+- The API client is built on **types generated from `contracts/openapi.yaml`** and committed. Never
+  hand-write a response type.
+- `VITE_API_BASE_URL` for the API base URL — no hardcoded hosts.
+- Vitest + Testing Library.
+
+**Database**
+
+- Models in `src/db/models.py`, matching `contracts/schema.sql`.
+- Every model change is an Alembic revision. A test asserts the migration head matches the contract.
+- Consumers import the public session/repository API, never a model's internals.
+
+**Shared library (`packages/common`)**
+
+- Everything public appears in `packages/common/API.md`. If it is not there, it is private.
+- Built once by `foundation-builder`; immutable to every component subagent thereafter.
+
+## Helm chart
+
+Typical templates — write what the quickstart needs, nothing more:
+
+```
+chart/templates/
+├── _helpers.tpl
+├── <component>-deployment.yaml / -service.yaml
+├── routes.yaml              # OpenShift Route
+├── database-pvc.yaml
+├── migration-job.yaml       # Helm post-install/post-upgrade hook
+├── seed-job.yaml
+├── inferenceservice.yaml    # delivery: rhoai components
+├── servingruntime.yaml
+├── secret.yaml
+├── serviceaccount.yaml
+└── network-policies.yaml
 ```
 
-Default local URLs:
+The template ships a placeholder `chart/templates/test-model-access.yaml`. Replace it with a real
+Helm test or delete it.
 
-- UI: http://localhost:3000
-- API: http://localhost:8000 (Swagger: `/docs`)
-- Postgres: localhost:5432
-
-## API package conventions
-
-- Routes in `packages/api/src/routes/`; register routers in `main.py`
-- Settings via Pydantic `Settings` in `core/config.py`
-- Tests: `pytest` with `conftest.py` fixtures; mock DB where appropriate
-- Lint/format: Ruff (config may live in `packages/configs/ruff/`)
-
-## UI package conventions
-
-- File-based routes under `src/routes/`
-- API calls in `src/services/`; TanStack Query in `src/hooks/`
-- Components: atoms → molecules → organisms
-- `VITE_API_BASE_URL` for API base URL
-- Vitest + Testing Library for unit tests
-
-## DB package conventions
-
-- Models in `packages/db/src/db/models.py`
-- New model → Alembic revision → `make db-upgrade`
-- API uses `from db import get_session, ...` (editable install via uv workspace)
-
-## Helm app chart
-
-Typical templates:
-
-- `api-deployment.yaml`, `api-service.yaml`
-- `ui-deployment.yaml`, `ui-service.yaml`
-- `database-deployment.yaml`, `database-pvc.yaml`, `database-service.yaml`
-- `migration-job.yaml`
-- `routes.yaml` (OpenShift Route)
-- `secret.yaml`, `serviceaccount.yaml`
-
-Wire secrets in `values.yaml`; never hardcode production passwords in templates.
+Secrets are wired through `values.yaml` with **empty committed defaults** and supplied at install
+time. No credential, token or password literal ever lands in the repository.
 
 ## ai-architecture-charts
 
-Use when the quickstart needs cluster-managed AI infrastructure:
+Cluster-managed infrastructure comes from `https://rh-ai-quickstart.github.io/ai-architecture-charts`
+as pinned Helm dependencies: `ogx-ai` (preferred over `llama-stack` for new work), `llm-service`,
+`pgvector`, `minio`, `oracle-db`, `ingestion-pipeline`, `configure-pipeline`, `mcp-servers`,
+`keycloak`.
 
-- LLM / inference service
-- Llama Stack or pipeline server
-- MinIO (object storage for documents)
-- pgvector (vector store)
+Pick object storage from what the design specifies — there is no default. Pin every dependency to a
+resolved version; `TBD`, `latest` and version ranges are all rejected by the spec validator.
 
-Add as Helm dependencies or document separate install steps in README (authored later via `rh-qs-document`). Pin chart versions in `Chart.yaml`.
+## Rename checklist
 
-## Optional ingestion package
+The template ships placeholders. Every one must be substituted:
 
-For RAG quickstarts:
+| Location | What to replace |
+|---|---|
+| `chart/Chart.yaml` | `my-quickstart` → slug; `CONTRIBUTOR_NAME` → the real maintainer |
+| `chart/values.yaml` | image repositories, release names |
+| `chart/templates/` | label values, resource name prefixes |
+| `pyproject.toml` / `package.json` | package names if scoped |
+| `Makefile` | image build tags, default namespace |
+| `.env.example` | database name, service hostnames |
 
-```
-packages/ingestion/
-├── pyproject.toml
-├── src/
-│   ├── load.py          # read documents from data/ or S3
-│   ├── chunk.py
-│   └── embed.py         # call embedding endpoint; upsert vectors
-└── Containerfile        # Job image for OpenShift Job / CronJob
-```
-
-Keep sample documents small and license-clear; reference them in README only after `rh-qs-document`.
+A grep for `my-quickstart`, `CONTRIBUTOR_NAME` and `ai-quickstart-template` must come back empty
+before Phase 7.
