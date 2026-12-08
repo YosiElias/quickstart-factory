@@ -19,8 +19,16 @@ You validate the namespace state before deployment and execute the deploy comman
 
 ### 1. Confirm runtime preflight and read deploy commands
 
-Run the [runtime preflight](../references/runtime-preflight.md) with the supplied evidence
-before any cluster mutations. If blocked, return the unresolved IDs and actions to the main
+Re-run the preflight gate with the supplied evidence before any cluster mutations
+(script at `<skill-base>/scripts/runtime_preflight.py`, where `<skill-base>` is the
+parent of this prompt file's directory):
+
+```bash
+python3 <skill-base>/scripts/runtime_preflight.py {project_path} {state_dir}/deploy-analysis.yaml \
+  --evidence {state_dir}/runtime-preflight.yaml
+```
+
+If it exits non-zero, return the `[blocked]` input IDs and their actions to the main
 agent and stop.
 
 ```bash
@@ -39,6 +47,8 @@ Check for conflicts before executing deploy commands. **Every oc/helm command MU
 ### 3. Execute Deploy Commands
 
 Run each deploy command from step 1 in order. All commands already include `-n {namespace}`.
+
+If `{state_dir}/runtime-inputs.env` exists, source it in the shell before running the commands (`set -a; . {state_dir}/runtime-inputs.env; set +a`) so the filled runtime inputs are available as environment variables.
 
 Your working directory is the `quickstart-factory` root, **not** the quickstart's repo. Run every project deploy command from `{project_path}` — `cd {project_path} && <command>`, or `make -C {project_path} <target>` for Makefile targets.
 
