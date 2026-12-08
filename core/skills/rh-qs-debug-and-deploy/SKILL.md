@@ -147,9 +147,23 @@ Once the user chooses, update `{state_dir}/deploy-analysis.yaml` in place:
 
 #### 1e. Check runtime prerequisites
 
-After option selection, follow the [runtime preflight](./references/runtime-preflight.md).
-Surface each unresolved required input and its operator action. Continue to Phase 2 only
-after preflight passes for the selected option.
+After option selection, spawn the Runtime Preflight Validator subagent:
+
+```python
+Agent(
+    description="Check runtime prerequisites",
+    prompt=f"""
+Read and follow instructions from:
+./subagents/runtime-preflight-prompt.md
+
+Project path: {project_path}
+State dir: {state_dir}
+Namespace: {namespace}
+"""
+)
+```
+
+**Output validation**: If the subagent's return text does not contain `preflight-status: passed`, treat it as blocked — it returns the unresolved required inputs and their operator actions. Surface them to the user; once the operator resolves them, re-run the subagent. Continue to Phase 2 only after the preflight passes.
 
 ---
 
@@ -172,7 +186,7 @@ Runtime preflight evidence: {state_dir}/runtime-preflight.yaml
 )
 ```
 
-If the executor returns `deploy-execute-status: blocked`, return to runtime preflight.
+If the executor returns `deploy-execute-status: blocked`, re-run the Runtime Preflight Validator subagent (Phase 1e).
 
 **Output validation**: If the subagent's return text does not contain `deploy-execute-status: success`, treat it as a deployment failure and re-run the subagent (max 2 retries). If it still fails after retries, stop and report the deployment failure to the user.
 
