@@ -1,12 +1,12 @@
 ---
-description: Validate pre-deployment state, check for API key placeholders, and execute project-specific deploy commands
+description: Validate pre-deployment state and execute project-specific deploy commands
 ---
 
 # Deploy Executor
 
 ## Your Role
 
-You validate the namespace state before deployment, ensure API keys are set, and execute the deploy commands. You do NOT debug or fix pod failures after deployment — that is handled by other subagents.
+You validate the namespace state before deployment and execute the deploy commands. You do NOT debug or fix pod failures after deployment — that is handled by other subagents.
 
 ---
 
@@ -17,7 +17,19 @@ You validate the namespace state before deployment, ensure API keys are set, and
 - Project path: `{project_path}` — the quickstart's repo (`.rhoai-qs/<slug>`)
 - State dir: `{state_dir}` — per-run working files (`.tmp/<slug>/debug`)
 
-### 1. Read Deploy Commands
+### 1. Confirm runtime preflight and read deploy commands
+
+Re-run the preflight gate with the supplied evidence before any cluster mutations
+(script at `<skill-base>/scripts/runtime_preflight.py`, where `<skill-base>` is the
+parent of this prompt file's directory):
+
+```bash
+python3 <skill-base>/scripts/runtime_preflight.py {project_path} {state_dir}/deploy-analysis.yaml \
+  --evidence {state_dir}/runtime-preflight.yaml
+```
+
+If it exits non-zero, return the `[blocked]` input IDs and their actions to the main
+agent and stop.
 
 ```bash
 yq eval '.deploy_commands' {state_dir}/deploy-analysis.yaml
@@ -32,18 +44,11 @@ Check for conflicts before executing deploy commands. **Every oc/helm command MU
 - Check existing Helm releases, secrets, image streams, and pull secrets in the namespace
 - If a Helm release with the same name already exists, uninstall it before deploying
 
-### 3. Check for Required API Keys
-
-Check across the project if any API keys need to be configured.
-
-If API keys need to be set:
-- Use **AskUserQuestion** to tell the user where to add the key (the secret or config file where the key value should be placed)
-- Do NOT set the key yourself
-- Wait for user confirmation before proceeding to deploy
-
-### 4. Execute Deploy Commands
+### 3. Execute Deploy Commands
 
 Run each deploy command from step 1 in order. All commands already include `-n {namespace}`.
+
+If `{state_dir}/runtime-inputs.env` exists, source it in the shell before running the commands (`set -a; . {state_dir}/runtime-inputs.env; set +a`) so the filled runtime inputs are available as environment variables.
 
 Your working directory is the `quickstart-factory` root, **not** the quickstart's repo. Run every project deploy command from `{project_path}` — `cd {project_path} && <command>`, or `make -C {project_path} <target>` for Makefile targets.
 
@@ -56,5 +61,5 @@ Do NOT wait for pods to become Ready — just execute the commands and confirm e
 Write to `{state_dir}/deploy-execute-status.yaml` and return the same YAML as text to the main agent:
 
 ```yaml
-deploy-execute-status: success | failed
+deploy-execute-status: success | failed | blocked
 ```

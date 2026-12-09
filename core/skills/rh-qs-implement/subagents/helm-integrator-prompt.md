@@ -219,26 +219,32 @@ From `rh-qs-secure`, applied to everything above:
 Cross-check `{security_boundaries}`: every boundary named in the design must be visible in the
 chart — as a Secret, a ServiceAccount, a NetworkPolicy, or a Route TLS setting.
 
-### Step 7: Makefile and verification
+### Step 7: Deployment targets and verification
 
 Ensure the Helm targets in `references/repo-bootstrap.md` exist and work: `helm-depend`,
 `helm-lint`, `helm-template`, `deploy`, `undeploy`, `verify-deploy`, `build-all-images`. All
 cluster interaction is expressed as a Makefile target running Helm — **agents do not run `oc` or
 `kubectl`, and the targets must not either** beyond what Helm itself needs.
 
-Then verify, and capture the real output:
+Keep deployment targets in the fragment included by the root Makefile. Own all chart files,
+including template placeholder replacement, and the assigned Containerfiles.
+Verify through the project Make targets and capture the real output:
 
 ```bash
-cd chart && helm dependency build && cd ..
-helm lint chart/
-helm template chart/ > /dev/null
-helm template chart/ | grep -E 'password:|apiKey:|token:' && echo "SECRET LEAK" || true
+make helm-depend
+make helm-lint
+make helm-template
 ```
 
 `helm template` must render cleanly with the committed defaults. A chart that only renders with
 `--set` flags is a chart nobody can try.
 
 ## Output
+
+Include the chart's runtime input inventory in the report for the manifest verifier.
+Identify required values or external resources, option applicability, and the operator
+action. Record credentials as resource names and keys. Use the
+[manifest schema](../output-templates/implementation-manifest.md).
 
 Return the component-report JSON from
 [`output-templates/component-report.md`](../output-templates/component-report.md) with
@@ -263,7 +269,7 @@ Return the component-report JSON from
     "boundaries_uncovered": []
   },
   "verification": [
-    {"command": "helm lint chart/", "exit_code": 0, "output": "1 chart(s) linted, 0 chart(s) failed"},
+    {"command": "make helm-lint", "exit_code": 0, "output": "1 chart(s) linted, 0 chart(s) failed"},
     {"command": "helm template chart/ > /dev/null", "exit_code": 0, "output": ""}
   ]
 }

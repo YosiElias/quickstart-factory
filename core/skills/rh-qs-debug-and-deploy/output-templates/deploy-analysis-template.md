@@ -53,6 +53,14 @@ helm:
   release_name: my-quickstart
   values_files: [values.yaml, values-openshift.yaml]
 
+# Older or absent implementation manifests only. Derive from chart and deployment docs.
+runtime_inputs:
+  - id: external-llm-key
+    required: true
+    applies_to: [external-endpoint]
+    resource_ref: {kind: Secret, name: llm-credentials, key: api-key}
+    action: Create llm-credentials with the api-key key in the selected namespace.
+
 # All Kubernetes resources expected after deployment
 expected_resources:
   deployments: [postgresql, redis, app-server, embedding-service]

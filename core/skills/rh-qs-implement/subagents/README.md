@@ -1,6 +1,6 @@
 # Subagent index
 
-Seven prompts. **The main agent does not read these files** — it passes each by path to the `Agent`
+Worker prompts. **The main agent does not read these files** — it passes each by path to the `Agent`
 tool with a parameter block, per `docs/foundation/skill-directory-structure.md`. Reading them would
 cost the orchestrator most of its context for no benefit.
 
@@ -122,16 +122,16 @@ themselves a consistency mechanism.
 | `common_api` | `packages/common/API.md` |
 | `conventions` | the spec's `conventions` block, verbatim |
 | `kb` | the component's digest from prompt 2 |
-| `files_you_may_not_touch` | `packages/common/**`, `contracts/**`, `chart/**`, sibling packages |
-| `gates` | `bash core/skills/rh-qs-implement/scripts/component-gate.sh <package_path>` |
+| `permitted_write_paths` | Literal file or directory allowlist |
+| `gates` | `bash core/skills/rh-qs-implement/scripts/component-gate.sh --stage component` |
 | `attempt` | `1`, or `n` with the gate report appended |
 
 **Out:** the component-report JSON — `{component_id, status, files_written, files_modified, exports,
 contracts_satisfied, kb_applied, acceptance_evidence, deviations, open_questions}`
 
-**Main agent handling:** run the gate after every component. On failure, re-spawn **the same prompt**
-with `attempt: n+1` and the gate report appended; max 2 retries, then stop and surface. The main
-agent never hand-fixes — that would make it the silent author. An empty `kb_applied` when a digest
+**Main agent handling:** Run the gate after every component. Route implementation failures
+with the report to their owner. Allow two retries for those failures and preserve the budget
+while a tool or configuration is blocked. An empty `kb_applied` when a digest
 was supplied triggers a re-run. `exports` feeds the next component's `upstream_packages`.
 
 ---
@@ -148,7 +148,7 @@ InferenceServices, Jobs, Containerfiles. Never contacts a cluster.
 templates_written[], inference_services[], jobs[], containerfiles[]}`, `security{service_accounts,
 secrets_templated, network_policies, boundaries_covered, boundaries_uncovered}`, `verification[]`
 
-**Main agent handling:** `helm lint` and `helm template` must both exit 0 with committed defaults.
+**Main agent handling:** `make helm-lint` and `make helm-template` must both exit 0 with committed defaults.
 Non-empty `boundaries_uncovered` is surfaced, not resolved by the main agent.
 
 ---
@@ -161,3 +161,13 @@ Non-empty `boundaries_uncovered` is surfaced, not resolved by the main agent.
 - `status: "blocked"` with a clear reason is a good outcome; an overstated success is the one failure
   mode this design exists to prevent.
 - No subagent runs `oc` or `kubectl`, writes `.github/` content, or creates `compose.yml`.
+
+### Planning and verification
+
+| Role | Prompt | Result |
+|---|---|---|
+| Implementation planner | [implementation-planner-prompt.md](implementation-planner-prompt.md) | KB digest requests or spec path and review decisions |
+| Contract reviewer | [contract-reviewer-prompt.md](contract-reviewer-prompt.md) | Behavior trace and actionable blockers before freeze |
+| Implementation verifier | [implementation-verifier-prompt.md](implementation-verifier-prompt.md) | Check outcomes, evidence paths, affected owners, and final drafts |
+
+Use the shared worker handoff from SKILL.md in addition to role-specific inputs.

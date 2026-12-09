@@ -25,7 +25,7 @@ Phase 2 gate actually reviewable.
 **Every acceptance criterion carries both an EARS sentence and a runnable command.** EARS (one
 trigger, one response) forces one criterion to equal one assertion — exactly the granularity a
 command needs. But prose alone lets an agent declare work complete without running anything, so
-every criterion also carries `verify.command`, `status: unverified` by default, and
+every criterion also carries `verify.approach`, `status: unverified` by default, and
 `evidence_required` demanding the real output. Gherkin is deliberately absent: without a
 step-definition runtime it costs twice the tokens to say the same thing, so it belongs in the
 generated test suite, not here.
@@ -185,7 +185,8 @@ components:
       - id: <component>-ac-<n>
         statement: <EARS: "When <trigger>, the <system> shall <response>">
         verify:
-          command: <runnable shell command>
+          approach: <how the behavior will be checked>
+          command: <exact command, attached when the check exists>
           expect: <exit 0 | specific output>
         evidence_required: <what the recorded output must show>
         status: unverified
@@ -201,7 +202,7 @@ internals produces worse code and more deviations.
 ### Global `acceptance_criteria`
 
 Same shape as the per-component ones. Covers the whole-repo gates: `make lint`, `make test`,
-`helm lint chart/`, `helm template chart/`, and every contract's provider and consumer verification.
+`make helm-lint`, `make helm-template`, and every contract's provider and consumer verification.
 
 **Never include a local-run or `dev-smoke` criterion** — there is no local runtime.
 
@@ -224,7 +225,7 @@ and the contract list.
 
 ### `deviations`
 
-Starts empty. **Written by subagents during the build, not up front.**
+Starts empty. Workers report deviations and the main agent records them.
 
 ```yaml
 deviations:

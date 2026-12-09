@@ -127,7 +127,7 @@ Some quickstarts document more than one mutually-exclusive way to deploy to Open
 yq eval '.deployment_options' {state_dir}/deploy-analysis.yaml
 ```
 
-- **Field absent or `null`** — the project has a single deployment path. Nothing to ask; continue to Phase 2.
+- **Field absent or `null`** — the project has a single deployment path. Nothing to ask; continue to runtime preflight.
 - **Two or more options** — AskUserQuestion, one choice per entry, the `recommended: true` entry first:
 
   ```
@@ -145,11 +145,31 @@ Once the user chooses, update `{state_dir}/deploy-analysis.yaml` in place:
 
 `deploy-analysis.yaml` is the single source of truth for the chosen path — do not write the selection anywhere else. Every later phase keeps reading `deploy_commands` exactly as before, so the deploy executor and fix applier need no knowledge of options.
 
+#### 1e. Check runtime prerequisites
+
+After option selection, spawn the Runtime Preflight Validator subagent:
+
+```python
+Agent(
+    description="Check runtime prerequisites",
+    prompt=f"""
+Read and follow instructions from:
+./subagents/runtime-preflight-prompt.md
+
+Project path: {project_path}
+State dir: {state_dir}
+Namespace: {namespace}
+"""
+)
+```
+
+**Output validation**: If the subagent's return text does not contain `preflight-status: passed`, treat it as blocked — it returns the unresolved required inputs and their operator actions. Surface them to the user; once the operator resolves them, re-run the subagent. Continue to Phase 2 only after the preflight passes.
+
 ---
 
 ### Phase 2: Deploy
 
-Spawn Deploy Executor subagent:
+Pass the runtime preflight evidence and spawn the Deploy Executor subagent:
 
 ```python
 Agent(
@@ -161,9 +181,12 @@ Read and follow instructions from:
 Namespace: {namespace}
 Project path: {project_path}
 State dir: {state_dir}
+Runtime preflight evidence: {state_dir}/runtime-preflight.yaml
 """
 )
 ```
+
+If the executor returns `deploy-execute-status: blocked`, re-run the Runtime Preflight Validator subagent (Phase 1e).
 
 **Output validation**: If the subagent's return text does not contain `deploy-execute-status: success`, treat it as a deployment failure and re-run the subagent (max 2 retries). If it still fails after retries, stop and report the deployment failure to the user.
 

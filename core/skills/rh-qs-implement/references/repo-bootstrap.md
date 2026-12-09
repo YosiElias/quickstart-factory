@@ -1,7 +1,7 @@
 # Repo bootstrap — non-application files and the Makefile contract
 
 What a quickstart repository needs that `ai-quickstart-template` does not ship. Built by
-`foundation-builder` in Phase 3; the Helm targets are completed by `helm-integrator` in Phase 6.
+`foundation-builder` in Phase 3; the Helm targets live in a deployment Make fragment owned by `helm-integrator` in Phase 6.
 
 `rh-qs-test-suite` reads the same Makefile contract when wiring CI, so a target named here must keep
 its name and meaning.
@@ -33,7 +33,7 @@ Everything else below does not exist yet.
 | `.pre-commit-config.yaml` | The same linters the Makefile runs, so local and CI agree. |
 | `.env.example` | **Variable names and descriptions only, never values.** Union of every work unit's `env_vars`. |
 | `CONVENTIONS.md` | Only what lint and type checking cannot enforce. |
-| `chart/Chart.yaml` | Substitute the placeholders. Leave the rest of the chart to `helm-integrator`. |
+| Deployment Make fragment include | The root Makefile optionally includes the fragment until Helm integration supplies it. |
 
 Never created here: `.github/` (owned by `rh-qs-test-suite`), `compose.yml` (no local runtime),
 `README.md` content or `docs/` (owned by `rh-qs-document`).
@@ -46,6 +46,7 @@ Never created here: `.github/` (owned by `rh-qs-test-suite`), `compose.yml` (no 
 |---|---|
 | `setup` | Install all dependencies — `uv sync`, `pnpm install`. Idempotent. |
 | `lint` | Every linter and formatter check across the workspace. Non-zero on any finding. |
+| `typecheck` | Workspace type checks where applicable. Use the project configuration. |
 | `test` | Unit and contract tests across the workspace. Must succeed on an empty workspace, not error on "no tests collected". |
 | `helm-depend` | `helm dependency update` / `build` in `chart/`. |
 | `helm-lint` | `helm lint chart/`. |
@@ -59,7 +60,8 @@ Never created here: `.github/` (owned by `rh-qs-test-suite`), `compose.yml` (no 
 
 | Target | When |
 |---|---|
-| `test-integration` | There is something to integrate against without a cluster. |
+| `check-generated` | Generate into scratch space and compare against the candidate when it has generated interfaces. |
+| `test-integration` | Cover one critical first-party flow when a local test harness is feasible. |
 | `test-e2e` | `rh-qs-test-suite` adds this; implement does not. |
 | `db-upgrade` | The quickstart has a database. |
 | `push-all-images` | Images are published as part of the deploy path. |
