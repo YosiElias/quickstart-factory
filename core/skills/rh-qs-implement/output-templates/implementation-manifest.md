@@ -2,8 +2,8 @@
 
 **Written by:** main agent, Phase 7
 **Path:** `.qs-factory/pipeline/implementation-manifest.yaml`
-**Consumed by:** `rh-qs-deploy`, `rh-qs-test-suite`, `rh-qs-document`
-**Contract:** [pipeline-contracts.md §3](../../../../docs/foundation/pipeline-contracts.md#3-implementation-manifestyaml)
+**Consumed by:** `rh-qs-test-suite`, `rh-qs-debug-and-deploy`, `rh-qs-document`
+**Contract:** [pipeline-contracts.md §2](../../../../docs/foundation/pipeline-contracts.md#2-implementation-manifestyaml)
 
 A record of what was actually built, not what was planned. Every entry must correspond to a file on
 disk — if the spec said a package would exist and it does not, that is a deviation, not a manifest

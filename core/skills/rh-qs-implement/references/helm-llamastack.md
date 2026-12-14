@@ -15,7 +15,7 @@ Add [Llama Stack](https://github.com/meta-llama/llama-stack) to a quickstart usi
 - The functional design calls for Llama Stack (agents, RAG, tools) on OpenShift / OpenShift AI
 - You need to enable a specific Hugging Face model, a remote OpenAI-compatible endpoint, or bundled pgvector
 
-Do **not** use for greenfield scaffolding of the whole app (see `rh-qs-scaffold` / `rh-qs-implement`). Do **not** commit real tokens or API keys in `values.yaml`.
+Do **not** use for greenfield application scaffolding (see `rh-qs-implement`). Do **not** commit real tokens or API keys in `values.yaml`.
 
 ## Reference implementations
 
@@ -214,7 +214,7 @@ helm template <release> chart -f chart/values.yaml | grep -E 'llamastack|llm-ser
 helm lint chart
 ```
 
-After install on OpenShift, run **`make verify-deploy NAMESPACE=<ns>`** (defined in the quickstart Makefile during `rh-qs-deploy`). Do not use raw `oc`/`kubectl` in agent workflows.
+After install on OpenShift, run **`make verify-deploy NAMESPACE=<ns>`** (defined in the quickstart Makefile during `rh-qs-implement`). Do not use raw `oc`/`kubectl` in agent workflows.
 
 Human or CI verification example (inside `verify-deploy` target):
 

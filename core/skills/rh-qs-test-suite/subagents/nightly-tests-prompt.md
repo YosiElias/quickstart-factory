@@ -24,11 +24,11 @@ You do **not** run `oc`, `kubectl`, or `gh secret set` at any point (per `rh-qs-
 
 ### Step 1: Resolve the Makefile contract
 
-Read the `Makefile`. Look for the canonical targets the pipeline already establishes via `rh-qs-deploy`/`rh-qs-scaffold`:
+Read the `Makefile`. Look for the canonical targets the pipeline already establishes via `rh-qs-implement`:
 
 - `deploy` (install), `undeploy` (uninstall), `verify-deploy` (smoke test), `test`
 
-If all of `deploy`/`test`/`undeploy` exist, use those names directly — this is the expected case for any quickstart that went through `rh-qs-deploy`.
+If all of `deploy`/`test`/`undeploy` exist, use those names directly — this is the expected case for any quickstart that went through `rh-qs-implement`.
 
 If one or more is missing, search the Makefile for an equivalent target before assuming nothing exists — look for names like `install-full`, `helm-install-prod`, `helm-install`, `e2e-ui`, `helm-uninstall`, `test-all`. If you find a clear equivalent, use its real name (do not rename it) and record the mapping. If no clear equivalent exists for a given step, ask the user to provide the target name to use for that step and wait for their answer before generating workflows. Do not fabricate a target, silently skip the step, or claim completion without the user's answer.
 

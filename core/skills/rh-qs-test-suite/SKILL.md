@@ -2,8 +2,9 @@
 name: rh-qs-test-suite
 description: |
   Build production-grade GitHub Actions workflows for AI Quickstarts: split PR checks, Kind-based E2E,
-  LLM evaluations, image publish, nightly schedules, and dev→main promotion. Use after rh-qs-deploy
-  when Helm and Makefile deploy targets exist, or when expanding CI beyond rh-qs-scaffold basics.
+  LLM evaluations, image publish, nightly schedules, and dev→main promotion. Use after
+  rh-qs-debug-and-deploy when Helm and Makefile targets have been verified, or when
+  expanding existing CI.
 ---
 
 # rh-qs-test-suite
@@ -15,9 +16,9 @@ For image publishing, use the skill-local [build-and-push workflow reference](./
 
 ## Trigger
 
-- Helm chart and Makefile deploy targets exist from **`rh-qs-deploy`** if not create it.
-- Architecture spec **`.qs-factory/designs/architecture-spec.yaml`** defines testing strategy (unit / integration / E2E / evals) — this skill runs inside `.rhoai-qs/<slug>/` itself (the scaffolded quickstart repo), so the architecture spec is in `.qs-factory/` right there, no `../` needed
-- Optional: replace or extend minimal workflows from **`rh-qs-scaffold`**
+- Helm chart and Makefile deploy targets exist from **`rh-qs-implement`**, and **`rh-qs-debug-and-deploy`** has produced a healthy deploy state; add or map only targets the requested workflows need.
+- Architecture spec **`.qs-factory/designs/architecture-spec.yaml`** defines testing strategy (unit / integration / E2E / evals) — this skill runs inside `.rhoai-qs/<slug>/` itself (the quickstart's own repo), so the architecture spec is in `.qs-factory/` right there, no `../` needed
+- Optional: replace or extend workflows already present in the repository
 
 ## Nightly-only fast path
 
@@ -207,7 +208,7 @@ For repos using **dev → main**: require `Validate PR comes from dev branch` on
 
 | Profile | Include |
 |---------|---------|
-| **Minimal** | `pr-checks.yml` only (extends scaffold `ci.yaml` pattern) |
+| **Minimal** | `pr-checks.yml` only, built around the repository's existing quality gates |
 | **Standard** | `pr-checks.yml` + `pr-e2e-tests.yml` + shared `quickstart-ci-testing` actions + `scripts/ci/` |
 | **Agent + evals** | Standard + eval artifact upload through `pr-e2e-tests.yml` |
 | **Release train** | Full + `pr-branch-check.yml` + `build-and-push.yaml` + `create-dev-to-main-bump-pr.yml` + `create-dev-to-main-pr.yml` + nightlies |
@@ -246,7 +247,7 @@ passes explicit build and push Make targets, and uploaded results use the
 
 ## Next skill
 
-When CI workflows are green on a test PR → **`rh-qs-verify-deploy`**, then **`rh-qs-document`**
+When CI workflows are green on a test PR → **`rh-qs-document`**
 
 ## References
 
@@ -259,3 +260,13 @@ When CI workflows are green on a test PR → **`rh-qs-verify-deploy`**, then **`
 - [Release helper](./references/bump_release.py) and [release manifest](./references/bump-release.manifest.json) — shared version read, update, and verification logic
 - [Build-and-push subagent](./subagents/build-and-push-prompt.md) — deterministic Make-target resolution and workflow generation
 - [Shared CI actions catalog](./references/nightly-actions-catalog.md) — `quickstart-ci-testing` actions, reusable test workflow + nightly caller skeletons, provisioning script (used by PR E2E generation and `subagents/nightly-tests-prompt.md`)
+
+## Pipeline checkpoint
+
+Run the checkpoint:
+
+```bash
+python3 core/flow/pipeline-checkpoint.py --skill-name rh-qs-test-suite --qs-name {qs-name}
+```
+Print the dashboard link to the user:
+"Pipeline dashboard updated — track progress at [dashboard.md](.rhoai-qs/{qs-name}/.qs-factory/flow/dashboard.md)"

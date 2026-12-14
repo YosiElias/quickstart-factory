@@ -3,7 +3,7 @@
 Repository: https://github.com/rh-ai-quickstart/ai-architecture-charts  
 Helm repo: https://rh-ai-quickstart.github.io/ai-architecture-charts
 
-Use during `rh-qs-architect` to select subcharts; `rh-qs-deploy` wires them as Helm dependencies.
+Use during `rh-qs-architect` to select subcharts; `rh-qs-implement` wires them as Helm dependencies.
 
 ## Architecture Components
 

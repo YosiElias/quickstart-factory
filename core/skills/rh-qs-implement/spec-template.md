@@ -67,7 +67,7 @@ inputs:
 | Key | Meaning |
 |---|---|
 | `in_scope` | What this run produces. Application packages, tests, contracts, the whole Helm surface. |
-| `out_of_scope` | **Each line names the owning skill.** CI → `rh-qs-test-suite`; README/docs → `rh-qs-document`; any `oc`/`kubectl` → forbidden by the `rh-qs-secure` rule; cluster deploy → `rh-qs-deploy`. |
+| `out_of_scope` | **Each line names the owning skill.** CI → `rh-qs-test-suite`; README/docs → `rh-qs-document`; any `oc`/`kubectl` → forbidden by the `rh-qs-secure` rule; cluster deploy → `rh-qs-debug-and-deploy`. |
 | `open_questions` | `[{id, question, blocking, resolved_as}]`. Any `blocking: true` entry without `resolved_as` stops Phase 2. |
 
 `out_of_scope` naming an owner is what stops a subagent "helpfully" filling the gap.

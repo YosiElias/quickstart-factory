@@ -13,6 +13,8 @@ Authors: Matan Talvi, Yossi Elias
 > [foundation/pipeline-convention.md](foundation/pipeline-convention.md).
 
 
+> **Historical record.** Skill names and task EPICs below reflect the plan when this document was written. Removed skills are retained here only as historical context; see [NEW_QUICKSTART_SKILLS.md](NEW_QUICKSTART_SKILLS.md) for the active pipeline.
+
 ## Dependency Graph
 
 ```
