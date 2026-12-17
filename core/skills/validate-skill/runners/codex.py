@@ -16,10 +16,10 @@ _RAW_YAML_REMINDER = (
 class CodexAdapter:
     """Build a Codex CLI invocation without broadening filesystem access.
 
-    Network mode uses Codex's workspace-write network setting instead of
-    falling back to danger-full-access. Domain enforcement remains an
-    environment concern; the allowlist is exported for a wrapper/container
-    that can enforce it.
+    Target-skill runs use automatic approval review, which retains Codex's
+    workspace-write sandbox. Rater runs use the explicit workspace-write
+    sandbox. Network mode controls workspace-write network access; domain
+    enforcement remains an environment concern.
     """
 
     name = "codex"
@@ -34,17 +34,23 @@ class CodexAdapter:
             "codex",
             "exec",
             "--ephemeral",
-            "--skip-git-repo-check",
-            "--config",
-            f'sandbox_workspace_write.network_access={str(request.network_profile == "network").lower()}',
-            "--sandbox",
-            "workspace-write",
-            "--cd",
-            str(working_root),
-            "--output-last-message",
-            str(request.output_path),
-            "--",
         ]
+        if request.skill_name:
+            command.append("--approve-for-me")
+        else:
+            command.extend(["--sandbox", "workspace-write"])
+        command.extend(
+            [
+                "--skip-git-repo-check",
+                "--config",
+                f'sandbox_workspace_write.network_access={str(request.network_profile == "network").lower()}',
+                "--cd",
+                str(working_root),
+                "--output-last-message",
+                str(request.output_path),
+                "--",
+            ]
+        )
         environment: dict[str, str] = {}
         if request.network_profile == "network":
             environment["VALIDATE_ALLOWED_DOMAINS"] = ",".join(request.allowed_domains)
