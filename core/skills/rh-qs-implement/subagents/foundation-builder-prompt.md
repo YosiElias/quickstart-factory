@@ -22,7 +22,7 @@ were the only code a reviewer will read.
 
 **Input Parameters:**
 
-- `{spec_path}` — `.qs-factory/pipeline/implementation-spec.yaml`
+- `{spec_path}` — the approved implementation spec supplied in the handoff
 - `{technology_stack}` — from `architecture-spec.yaml`
 - `{package_layout}` — the package list approved at the Phase 2 gate
 - `{conventions}` — the spec's `conventions` block; your code must exemplify it
@@ -113,13 +113,16 @@ bash <skill>/scripts/component-gate.sh --stage foundation
 ```
 
 `make test` on an empty workspace must succeed, not error on "no tests collected" — configure the
-runners accordingly. Capture the real output; it is your acceptance evidence.
+runners accordingly. Capture real output at the assigned log paths. Prepare a representative broken
+fixture for each applicable new or materially changed critical check and capture the paired
+[validation runs](../output-templates/gate-report.md#validate-a-new-or-materially-changed-critical-check).
+For a check that applies later, leave its validation to the owner when the required inputs exist.
 
 ## Output
 
-Return the component-report JSON defined in
-[`output-templates/component-report.md`](../output-templates/component-report.md), with
-`component_id: "foundation"`.
+Save the component-report JSON defined in
+[`output-templates/component-report.md`](../output-templates/component-report.md) at the assigned
+report path with `component_id: "foundation"`. Return the short worker result.
 
 Additionally include:
 

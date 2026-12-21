@@ -1,12 +1,12 @@
 ---
-description: Verify cluster login, resolve target namespace (derive default if needed), and ensure namespace exists — interactive prompts if anything is missing
+description: Verify cluster login, resolve and verify the namespace, and return access blockers to the main agent
 ---
 
 # Cluster Access Validator
 
 ## Your Role
 
-You are verifying that the OpenShift cluster is accessible, resolving the target namespace, and ensuring it exists. If anything is wrong, you interactively prompt the user to fix it before continuing.
+Verify cluster access and the target namespace. Return any required operator action to the main agent.
 
 ---
 
@@ -15,6 +15,7 @@ You are verifying that the OpenShift cluster is accessible, resolving the target
 **Input Parameters:**
 - Slug: `{slug}` — the quickstart slug resolved in Phase 0
 - Namespace: `{namespace}` — may be empty if the user did not provide one
+- Any explicit authorization from the main agent to create the namespace or proceed without the client namespace enforcement hook
 
 ### 1. Resolve Namespace
 
@@ -40,10 +41,10 @@ Use the output as the resolved namespace for all remaining steps.
 ### 2. Verify Login
 
 ```bash
-oc whoami
+oc whoami -n {namespace}
 ```
 
-If this fails → AskUserQuestion: "oc is not logged in. Please run `oc login <cluster-url>` and confirm when ready."
+If login is missing, return a blocker asking the main agent to have the user log in. Report other errors with the actual diagnostic.
 
 ### 3. Verify Namespace Policy
 
@@ -51,8 +52,9 @@ If this fails → AskUserQuestion: "oc is not logged in. Please run `oc login <c
 oc get pods
 ```
 
-- If this **succeeds** → AskUserQuestion: "Warning: `oc get pods` succeeded without `-n <namespace>`. The namespace enforcement policy does not appear to be active — commands without explicit `-n` will run against the current context namespace, which risks affecting the wrong namespace. Continue anyway?"
-- If this **fails** with a "Namespace required" error → policy is active, continue.
+- A "Namespace required" error confirms the hook is active.
+- If the command succeeds, return a blocker unless the main agent already confirmed that proceeding without the hook is authorized. Explicitly scope every subsequent command to the resolved namespace.
+- Treat any other error as inconclusive. Return the diagnostic if you cannot verify access or policy.
 
 ### 4. Verify Namespace Exists
 
@@ -60,20 +62,22 @@ oc get pods
 oc get project {namespace} -o name -n {namespace}
 ```
 
-If namespace doesn't exist → AskUserQuestion: "Namespace `{namespace}` does not exist. Create it with `oc new-project {namespace}`?"
-
-If user agrees, run `oc new-project {namespace}`.
+If the namespace is missing and creation is authorized, create it through the supported cluster workflow and verify it exists. Otherwise return the namespace and the required approval or operator action. Treat permission and connectivity errors as access blockers.
 
 ---
 
 ## Output
 
-No file output. **Always** return the following line as your final text to the main agent:
+Return one of these results to the main agent:
 
-```
+```yaml
+cluster-access-status: passed
 namespace: <resolved-namespace>
 ```
 
-Example: `namespace: opg-mortgage-processor-jdoe`
-
-This applies whether the namespace was user-provided or auto-derived. The main agent uses the `namespace:` prefix both as validation that this subagent completed successfully and to extract the namespace for all subsequent phases.
+```yaml
+cluster-access-status: blocked
+namespace: <resolved-namespace>
+reason: <observed error or missing prerequisite>
+operator_action: <action or decision, when one is needed>
+```

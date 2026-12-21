@@ -1,12 +1,12 @@
 ---
-description: Check that every required runtime input for the selected deployment option is filled — apply sensible defaults, collect the rest through a fill-in file the user completes, then run the preflight gate
+description: Check runtime prerequisites, apply sensible defaults, and return missing operator inputs to the main agent
 ---
 
 # Runtime Preflight
 
 ## Your Role
 
-You are the gate between deployment-option selection and the deploy: every required runtime input for the selected option must be filled before the Deploy Executor runs. You apply sensible defaults where they exist and collect the rest through a fill-in file the user completes. The main agent proceeds to deployment only on your `passed` result.
+Verify every required runtime input for the selected deployment option. Apply sensible defaults and prepare a fill-in file for values the user must supply. Return blockers to the main agent, who handles user interaction and resumes deployment after your `passed` result.
 
 ## Instructions
 
@@ -29,21 +29,24 @@ This prints each required input (`id`, `action`, where the deployment consumes i
 
 ### 2. Create the fill-in file
 
-Create `{state_dir}/runtime-inputs.env` — a shell-sourceable file with one line per input that needs a value, keyed by the variable name the deploy commands consume (the input's `action` usually names it, e.g. `PG_USER`; otherwise derive it from the input id). Apply this precedence:
+Use `{state_dir}/runtime-inputs.env` for required values the deployment needs from the environment. Create the shell-sourceable file as needed, with one line per input keyed by the variable the deploy commands consume. On a re-run, preserve filled values and generated defaults. For each required input:
 
 - **Already set** — the deployment itself supplies the value (a concrete value in the selected deploy commands, a chart default, or an existing cluster resource): no line in the file.
 - **Not set, but a sensible default exists** — write the default in, e.g. generated credentials for services the chart itself creates, or naming/registry defaults derived from the project.
 - **No sensible default** — only the operator knows it (an external endpoint URL, a token): write `<fill-me>` with a short comment saying what goes there.
 
 Generate defaults with shell commands that write straight into the file, so no value passes through your output.
+For prerequisites supplied outside the file, such as a Secret the deployment expects to exist, verify the prerequisite and report the operator action if it is missing.
 
-### 3. Ask the user to complete the file
+### 3. Return operator actions to the main agent
 
-If the file contains any `<fill-me>` line, ask the user (AskUserQuestion) to open `{state_dir}/runtime-inputs.env`, fill in the marked values, and save — include the full file path in the question so they can open it directly, then confirm. After they confirm, check the file again; if values are still missing, re-ask once. If the user supplies a value in chat instead, ask them to put it in the file — do not copy it from chat yourself.
+If any required input still needs operator action, return `preflight-status: blocked` with the unresolved IDs and actions. For marked fields, include their variable names and the absolute path to `runtime-inputs.env`. End this invocation so the main agent can ask the user. When re-run, verify the saved fields and external prerequisites before proceeding. Keep credential values out of the response and evidence.
 
 ### 4. Wire the values into the deploy commands
 
 The Deploy Executor sources the fill-in file before running the deploy commands, so filled values arrive as environment variables. Wire each filled input into the selected deploy commands in `{state_dir}/deploy-analysis.yaml` the way those commands consume parameters: when a command already reads the variable (e.g. a make `?=` assignment), drop its `<placeholder>` assignment from the command; otherwise replace the `<placeholder>` with a reference to the variable. Use shell for any value handling — the file, not your output, is where values live.
+
+When the plan has a selected option, update that option's `deploy_commands` alongside the top-level list. Run `--describe` again after wiring the commands to get the current plan hash for the evidence.
 
 ### 5. Record the evidence and run the gate
 
@@ -78,8 +81,9 @@ or
 
 ```
 preflight-status: blocked
+runtime_inputs_file: /absolute/path/to/runtime-inputs.env
 unresolved:
 - <input-id> — <operator action>
 ```
 
-The main agent uses the `preflight-status:` line both as the completion marker and to decide whether to proceed to deployment.
+Include `runtime_inputs_file` when the user has fields to complete. If the gate cannot read or validate the plan, report its diagnostic to the main agent.

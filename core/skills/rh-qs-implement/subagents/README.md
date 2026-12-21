@@ -4,15 +4,15 @@ Worker prompts. **The main agent does not read these files** — it passes each 
 tool with a parameter block, per `docs/foundation/skill-directory-structure.md`. Reading them would
 cost the orchestrator most of its context for no benefit.
 
-Because the main agent cannot see a prompt's expectations, this file is the interface: it records
-every prompt's input parameters and return schema. **The main agent does read this file.** When a
-prompt's parameters change, this table changes with it.
+This file records each prompt's inputs and saved artifact schema. Include the
+[shared handoff](../SKILL.md#worker-handoff) in every dispatch with the applicable inputs, the
+worker's assigned artifact paths, and the delegation guidance.
 
 | # | Prompt | Phase | Runs |
 |---|---|---|---|
 | 1 | `validation-skill-prompt.md` | 0 | once |
 | 2 | `kb-digest-prompt.md` | 1 | once per component with `kb_sources`, in parallel |
-| 3 | `spec-validator-prompt.md` | 2 | once per spec revision |
+| 3 | `spec-validator-prompt.md` | 2 | initial review and rechecks of material revisions |
 | 4 | `contract-author-prompt.md` | 3 | once |
 | 5 | `foundation-builder-prompt.md` | 3 | once |
 | 6 | `component-implementer-prompt.md` | 4 | once per `delivery: application` component, sequentially |
@@ -44,15 +44,13 @@ Collapses large multi-approach KB files into one pinned decision per component, 
 **In:** `component_id`, `component_block` (from `architecture-spec.yaml`), `kb_sources`
 (`[{path, match_reason}]`), `technology_stack`
 
-**Out:** `{component_id, digests: [{kb_file, pinned_approach, approach_label, why_this_one,
+**Saved digest:** `{component_id, digests: [{kb_file, pinned_approach, approach_label, why_this_one,
 rejected_approaches[], source_repo, source_ref, source_read, match_reason, adopt[], reject[],
 gotchas: [{gotcha, proposed_test}], notes}]}`
 
-**Why a subagent:** the KB files are the single largest context cost in this skill. The digest is
-roughly 2% of the source material, and the orchestrator only ever needs the digest.
-
-**Main agent handling:** the digest becomes the component's `references` block in the spec, and is
-passed verbatim as `{kb}` to its implementer. Pin each `source_ref` to a commit or tag.
+**Main agent handling:** give the planner the digest paths by component so it can record the pinned
+references in the spec. Give each implementer only the paths for its unit. Pin each `source_ref`
+to a commit or tag.
 
 ---
 
@@ -61,13 +59,15 @@ passed verbatim as `{kb}` to its implementer. Pin each `source_ref` to a commit 
 Independent pre-approval review of architecture fidelity, cross-component contracts and data
 flows, deployment wiring, and planned verification.
 
-**In:** `spec_path`, `architecture_spec_path`, `architecture_diagram_path`, optional `prd_path`
+**In:** `spec_path`, `architecture_spec_path`, `architecture_diagram_path`, `prd_path` when available,
+and applicable user decisions.
+For rechecks, also supply the previous reviewed spec and review report paths.
 
-**Out:** `{valid, blockers: [{location, evidence, finding, fix}], warnings: [same finding shape]}`
+**Saved review:** `{valid, blockers: [{id, location, evidence, finding, fix}], warnings: [same finding
+shape], resolved: [{id, finding, disposition, evidence}]}`
 
-**Main agent handling:** Resolve blockers and re-run once. Ask the user for any decision needed
-to resolve a blocker. Stop and surface remaining blockers after the second review. Present
-warnings alongside the `human_review` decisions at the Phase 2 gate.
+**Main agent handling:** Send corrections to the planner and use independent rechecks and recorded
+findings to determine readiness under [Phases 1–2](../SKILL.md#phases-12--plan-and-approve).
 
 ---
 
@@ -78,12 +78,12 @@ repository contains no code to derive them from.
 
 **In:** `spec_path`, `architecture_spec_path`, `contracts` (the spec's `contracts` block)
 
-**Out:** `{status, contracts_written: [{id, path, kind, content_hash, owner, consumers, summary}],
+**Saved report:** `{status, contracts_written: [{id, path, kind, content_hash, owner, consumers, summary}],
 coverage: {protocols_covered, protocols_uncovered, data_flows_traced, data_flows_with_gaps},
 decisions[], open_questions[]}`
 
-**Main agent handling:** record each `content_hash` in the spec — those hashes are what Phase 4
-passes to implementers. Non-empty `protocols_uncovered` or `data_flows_with_gaps` blocks Phase 4.
+**Main agent handling:** send the concrete artifacts through independent contract review before
+freezing their hashes. Non-empty `protocols_uncovered` or `data_flows_with_gaps` blocks Phase 4.
 
 ---
 
@@ -95,11 +95,12 @@ surface every component reads and none may modify.
 **In:** `spec_path`, `technology_stack`, `package_layout` (approved at the Phase 2 gate),
 `conventions`
 
-**Out:** the component-report JSON with `component_id: "foundation"`, plus `common_api_path`,
+**Saved report:** the component-report JSON with `component_id: "foundation"`, plus `common_api_path`,
 `exports[]`, `workspace_files[]`, `makefile_targets[]`, `gates[]`
 
 **Main agent handling:** `packages/common/API.md` becomes the `common_api` parameter for every
-implementer. Must pass `make setup && make lint && make test` before Phase 4 begins.
+implementer. Require the foundation gate and validation evidence for any applicable new or
+materially changed critical checks before Phase 4 begins.
 
 ---
 
@@ -114,25 +115,22 @@ themselves a consistency mechanism.
 |---|---|
 | `component_id` | the work unit |
 | `package_path` | the work unit |
-| `work_unit` | the component's block from `implementation-spec.yaml`, verbatim |
+| `work_unit` | relevant requirements, journey steps and criteria from the approved implementation spec |
 | `contracts` | contract paths + pinned `content_hash` it owns or consumes |
 | `exports_required` | signatures downstream components were promised |
 | `upstream_packages` | `[{name, api_md_path, fake_path}]` |
-| `reference_package` | the previously built package, or `none` for the first |
 | `common_api` | `packages/common/API.md` |
-| `conventions` | the spec's `conventions` block, verbatim |
-| `kb` | the component's digest from prompt 2 |
+| `conventions` | conventions relevant to this work unit |
+| `kb_digest_path` | the component's saved digest from prompt 2, if applicable |
 | `permitted_write_paths` | Literal file or directory allowlist |
-| `gates` | `bash core/skills/rh-qs-implement/scripts/component-gate.sh --stage component` |
-| `attempt` | `1`, or `n` with the gate report appended |
+| `gates` | `bash <absolute factory skill path>/scripts/component-gate.sh --stage component`, run from the candidate |
+| `prior_gate_report_path` | path to the failure evidence when fixing a failed gate |
 
-**Out:** the component-report JSON — `{component_id, status, files_written, files_modified, exports,
+**Saved report:** the component-report JSON — `{component_id, status, files_written, files_modified, exports,
 contracts_satisfied, kb_applied, acceptance_evidence, deviations, open_questions}`
 
-**Main agent handling:** Run the gate after every component. Route implementation failures
-with the report to their owner. Allow two retries for those failures and preserve the budget
-while a tool or configuration is blocked. An empty `kb_applied` when a digest
-was supplied triggers a re-run. `exports` feeds the next component's `upstream_packages`.
+**Main agent handling:** Run and validate affected checks under [the gate](../SKILL.md#the-gate).
+Route failures with the evidence path. `exports` feeds the next component's `upstream_packages`.
 
 ---
 
@@ -142,31 +140,36 @@ The entire Helm surface: pinned subchart dependencies, `values.yaml`, workload t
 InferenceServices, Jobs, Containerfiles. Never contacts a cluster.
 
 **In:** `spec_path`, `chart_components`, `rhoai_components`, `app_packages` (with their `env_vars`),
-`security_boundaries`, `kb`
+`security_boundaries`, `kb_digest_paths`
 
-**Out:** the component-report JSON with `component_id: "helm"`, plus `chart{dependencies[],
+**Saved report:** the component-report JSON with `component_id: "helm"`, plus `chart{dependencies[],
 templates_written[], inference_services[], jobs[], containerfiles[]}`, `security{service_accounts,
 secrets_templated, network_policies, boundaries_covered, boundaries_uncovered}`, `verification[]`
 
-**Main agent handling:** `make helm-lint` and `make helm-template` must both exit 0 with committed defaults.
-Non-empty `boundaries_uncovered` is surfaced, not resolved by the main agent.
+**Main agent handling:** `make helm-lint` and `make helm-template` must both exit 0 with committed
+defaults. Validate new or materially changed critical checks. Surface any uncovered boundaries.
 
 ---
 
-## Conventions shared by all seven
+## Shared worker result
 
-- Each returns **only** its JSON object — no prose around it.
-- Claimed verification carries real captured command output. A paraphrase is treated as a failed
-  report.
-- `status: "blocked"` with a clear reason is a good outcome; an overstated success is the one failure
-  mode this design exists to prevent.
-- No subagent runs `oc` or `kubectl`, writes `.github/` content, or creates `compose.yml`.
+Except for slug resolution, save detailed results and command output at the assigned run paths. Use
+the same short JSON response for every worker, including a worker's own subagents.
+
+```json
+{"status": "complete", "artifacts": ["<report or output path>"], "blockers": [], "decisions_needed": []}
+```
+
+Use `complete` when the assigned output is available. Gate outcomes belong in the report. Use
+`blocked` when required input, tooling, or an artifact write is unavailable, or a failed check has
+no distinct fix to attempt. Give the reason and keep actual command output in the saved report or
+linked logs. The agent who dispatched the work checks the relevant evidence before relying on it.
 
 ### Planning and verification
 
 | Role | Prompt | Result |
 |---|---|---|
-| Implementation planner | [implementation-planner-prompt.md](implementation-planner-prompt.md) | KB digest requests or spec path and review decisions |
+| Implementation planner | [implementation-planner-prompt.md](implementation-planner-prompt.md) | Assigned KB task list or implementation spec, plus decisions |
 | Contract reviewer | [contract-reviewer-prompt.md](contract-reviewer-prompt.md) | Behavior trace and actionable blockers before freeze |
 | Implementation verifier | [implementation-verifier-prompt.md](implementation-verifier-prompt.md) | Check outcomes, evidence paths, affected owners, and final drafts |
 

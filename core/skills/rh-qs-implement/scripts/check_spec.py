@@ -38,7 +38,24 @@ def unique_ids(records, label):
     return ids
 
 
-def validate(spec):
+def validate_journeys(journeys, criteria):
+    require(unique_ids(journeys, "journeys"), "journeys: expected at least one workflow")
+    for journey in journeys:
+        label = journey["id"]
+        fields(journey, "source inputs steps outcome criteria", label)
+        for key in ("source", "outcome"):
+            value = journey[key]
+            require(isinstance(value, str) and value.strip(), f"{label}: missing {key}")
+        for key in ("inputs", "steps", "criteria"):
+            values = journey[key]
+            require(isinstance(values, list) and all(isinstance(v, str) and v.strip() for v in values),
+                    f"{label}: {key} must be a list of nonempty strings")
+            require(values or key == "inputs", f"{label}: missing {key}")
+        unknown = set(journey["criteria"]) - criteria
+        require(not unknown, f"{label}: unknown criteria {', '.join(sorted(unknown))}")
+
+
+def validate(spec, *, existing_approval=False):
     fields(
         spec, "spec_version quickstart_name slug skill created_at inputs scope conventions contracts "
         "build_order components acceptance_criteria human_review deviations dependencies validation_rules",
@@ -104,6 +121,11 @@ def validate(spec):
             for value in (criterion["statement"], criterion["evidence_required"],
                           criterion["verify"]["approach"], criterion["verify"]["expect"]):
                 require(isinstance(value, str) and value.strip(), f"{criterion['id']}: missing behavior or check")
+
+    # Older approved runs must remain readable. New approvals always require journeys.
+    if not existing_approval or "journeys" in spec:
+        fields(spec, "journeys", "spec")
+        validate_journeys(spec["journeys"], criteria)
 
 
 def main():

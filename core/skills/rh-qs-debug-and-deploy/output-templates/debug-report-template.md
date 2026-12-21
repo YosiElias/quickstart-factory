@@ -16,7 +16,7 @@ health_attempt_1:
   # Root cause — identified FIRST before any fix is proposed
   root_cause:
     summary: "SCC restricted-v2 prevents write to /app/data, container runs as non-root but /app/data has root ownership from image build"
-    category: security-context | storage | networking | config | image | dependency | resource-limits | other
+    category: application | security-context | storage | networking | config | image | dependency | resource-limits | other
 
   # Evidence collected during diagnosis
   diagnostic_evidence:
@@ -63,11 +63,14 @@ health_attempt_2:
   # result and why_different_now: not yet filled — this is the latest attempt
 ```
 
+## Unresolved diagnosis
+
+If the evidence supports no distinct fix, preserve the diagnostic findings, set `proposed_fix: null`, and record a `blocker` with what is still unknown and any action needed from the operator. Use `root_cause: null` when the cause is unconfirmed.
+
 ## On Retries
 
-When this is attempt 2 or higher:
+When previous attempts exist:
 1. Read your own previous `{phase}_attempt_*` entries in `{state_dir}/debug-{resource_name}.yaml` to see what you already diagnosed
 2. Read `{state_dir}/fix-{resource_name}.yaml` to see what fixes were applied and their results
 3. Update the previous attempt's `result` and `why_different_now` fields based on what happened since that attempt
-4. Do NOT propose the same fix that already failed
-5. The new root cause may be different (previous fix resolved one layer, exposed another)
+4. Explain how the new evidence supports a distinct fix. A previous fix may have resolved one layer and exposed another.

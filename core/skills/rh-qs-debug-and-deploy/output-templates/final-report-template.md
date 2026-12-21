@@ -9,8 +9,9 @@ The saved copy is a local run log for whoever ran the factory — it is not comm
 
 **Namespace:** {namespace}
 **Deployment Method:** {helm | oc-apply | custom}
+**Deployed revision:** {release or artifact identity}
 **Deployment Option:** {label of selected_option_id — omit this line when the project had a single deployment path}
-**Status:** {SUCCESS | PARTIAL SUCCESS | E2E FAILURES}
+**Status:** {SUCCESS | PARTIAL SUCCESS | DEPLOYMENT FAILED | E2E FAILURES | BLOCKED}
 
 ---
 
@@ -34,19 +35,25 @@ The saved copy is a local run log for whoever ran the factory — it is not comm
 {repeat for each resource that needed fixes — group by phase: health fixes first, then e2e fixes}
 
 ## Unresolved Issues
-{list any resources where user chose to skip, or issues that couldn't be fixed}
+{list missing or unhealthy resources, unverified checks, and any operator actions needed}
 {empty if all resolved}
 
 ## E2E Test Results
 
 **Source:** {TEST-PLAN.md}
-**Result:** {X}/{Y} tests passed
+**Result:** {X}/{Y} required checks passed on this revision, {F} failed, {B} blocked, {S} skipped
 
 | Test | Status |
 |------|--------|
 | PostgreSQL connectivity | PASS |
 | Redis connectivity | PASS |
 | API health endpoint | FAIL - embedding service port mismatch |
+
+## Browser Verification
+
+**Status:** {PASS | FAIL | BLOCKED | NOT APPLICABLE}
+
+{Include the deployed URL, journey IDs, original inputs, expected and observed browser outcomes, and evidence paths when available. Identify any earlier revision for unresolved failures. Give reasons for blocked or inapplicable checks. Keep diagnostic alternatives separate from required results.}
 
 {if failures}
 ### Failure Details
@@ -58,6 +65,7 @@ The saved copy is a local run log for whoever ran the factory — it is not comm
 - `chart/values.yaml` — updated storage class name
 
 ## Artifacts
-- Cluster state (handoff to `rh-qs-document`): `{project_path}/pipeline/deploy-state.yaml`
+- Cluster state (handoff to `rh-qs-document`): `{project_path}/.qs-factory/pipeline/deploy-state.yaml`
+- E2E results: `{state_dir}/e2e-results.yaml`
 - This report: `{state_dir}/deploy-report.md`
 ```

@@ -9,7 +9,12 @@ implementation. Check the relevant artifacts together. For example, a replay pro
 schema needs a corresponding guarantee in the persistence contract when replay must survive a
 process restart.
 
-Return a short status and the assigned review report path. In the report, give the trace and cite
-the contract files. Flag missing or contradictory behavior as a blocker with the affected owner
+For each approved journey, cite the operations and fields that carry it from its original inputs
+to the observable outcome. Check that each caller can obtain the values it must supply. A missing
+capability blocks freeze even if the approved plan also omitted it or a runtime check is deferred.
+Identify the affected journey and the first unsupported step.
+
+Return the short worker result with the assigned review report path. In the report, give the trace
+and cite the contract files. Flag missing or contradictory behavior as a blocker with the affected owner
 and check. Mark material changes to approved behavior as decisions for the main agent. Leave
 contract files untouched.

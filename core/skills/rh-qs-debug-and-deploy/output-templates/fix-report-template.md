@@ -54,7 +54,7 @@ health_attempt_2:
 ## Rules
 
 - Never overwrite previous attempts — always append under next `{phase}_attempt_N`
-- `fix_category` is either `config` (auto-applied) or `source-code` (may need user approval)
-- `user_approval_required: true` when the fix changed non-OpenShift source code and user was asked
+- `fix_category` describes the primary change, `config` or `source-code`. List both kinds of files when the fix needs both.
+- `user_approval_required: true` when the main agent obtained approval for a material scope or risk decision. Ordinary config and source-code repairs use `false`.
 - `result` is one of: `success`, `failed`, `partial`
 - `post_fix_status` is what `oc get` shows after the fix was applied

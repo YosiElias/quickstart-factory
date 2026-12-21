@@ -56,9 +56,9 @@ def candidate_tree(repo, directory):
         return subprocess.check_output(["git", "-C", repo, "write-tree"], env=env).decode().strip()
 
 
-def plan_revision(path):
+def plan_revision(path, *, existing_approval=False):
     spec = yaml.load(path.read_text(), Loader=SpecLoader)
-    validate(spec)
+    validate(spec, existing_approval=existing_approval)
     for group in [spec["acceptance_criteria"], *(unit["acceptance_criteria"] for unit in spec["components"].values())]:
         for criterion in group:
             for key in ("status", "evidence"):
@@ -136,12 +136,11 @@ def reconcile(directory, state):
     if not state["active_unit"] and (revision != accepted or dirty(repo)):
         raise ValueError("candidate changed outside an active unit; inspect Git before continuing")
     approval = state["approval"]
-    active = state["active_unit"] or {}
-    failed_attempts = sum(attempt["result"] == "failed" for attempt in active.get("attempts", []))
     return {
         **state, "head": revision, "dirty": dirty(repo),
-        "implementation_retries_remaining": max(0, min(2, 3 - failed_attempts)),
-        "approval_matches": bool(approval and plan_revision(Path(approval["spec"])) == approval["revision"]),
+        "approval_matches": bool(approval and plan_revision(
+            Path(approval["spec"]), existing_approval=True
+        ) == approval["revision"]),
         "canonical_contains_delivery": canonical_has_delivery(state),
     }
 

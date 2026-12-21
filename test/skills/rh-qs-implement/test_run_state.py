@@ -61,12 +61,20 @@ class RunStateTests(unittest.TestCase):
         data["components"] = {"backend": data["components"]["backend"]}
         unit = data["components"]["backend"]
         unit["depends_on"] = []
+        journey = data["journeys"][0]
+        journey["steps"] = [journey["steps"][1]]
+        journey["criteria"] = ["backend-ac-3"]
+        journey["outcome"] = "The API returns only the matching item."
         data["build_order"] = {"units": ["backend"], "cycle_breaks": []}
         for contract in data["contracts"]:
             contract["consumers"] = []
         spec.write_text(yaml.safe_dump(data))
         self.state("approve", spec, "--decision", "Approved")
         self.assertTrue(self.state("start", self.canonical)["approval_matches"])
+        journey["inputs"].append("Known item ID")
+        spec.write_text(yaml.safe_dump(data))
+        self.assertFalse(self.state("status")["approval_matches"])
+        journey["inputs"].pop()
         unit["acceptance_criteria"][0]["verify"]["command"] = "make test"
         unit["acceptance_criteria"][0]["status"] = "passed"
         data["contracts"][0]["content_hash"] = "sha256:actual"
@@ -82,15 +90,17 @@ class RunStateTests(unittest.TestCase):
 
         self.state("begin", "backend")
         (repo / "api.py").write_text("pass\n")
-        for number, outcome in enumerate(("failed", "blocked", "failed", "passed")):
+        outcomes = ["failed", "blocked", "failed", "failed", "failed", "passed"]
+        for number, outcome in enumerate(outcomes):
             report = self.run_dir / f"backend-{number}.log"
             report.write_text(outcome)
-            remaining = self.state("record", outcome, report)["implementation_retries_remaining"]
-            self.assertEqual(remaining, 2 if number < 2 else 1)
+            self.state("record", outcome, report)
         self.assertEqual(self.git(repo, "diff", "--cached", "--name-only"), "")
         self.git(repo, "add", "api.py")
         self.git(repo, "commit", "-qm", "API component")
         recovered = self.state("status")
+        self.assertNotIn("implementation_retries_remaining", recovered)
+        self.assertEqual([attempt["result"] for attempt in recovered["active_unit"]["attempts"]], outcomes)
         self.assertEqual(recovered["active_unit"]["attempts"][-1]["report"], str(report))
         accepted = self.state("accept", report)
         self.assertEqual(self.state("status")["last_accepted_commit"], accepted["head"])

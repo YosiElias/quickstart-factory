@@ -22,14 +22,14 @@ not a dump.
 
 **Input Parameters:**
 
-- `{spec_path}` — `.qs-factory/pipeline/implementation-spec.yaml`
+- `{spec_path}` — the approved implementation spec for lookups relevant to your task
 - `{chart_components}` — components with `delivery: chart`
 - `{rhoai_components}` — components with `delivery: rhoai`
 - `{app_packages}` — the built application packages, each with its `env_vars`
 - `{security_boundaries}` — `integration_patterns.security_boundaries` from the architecture spec
-- `{kb}` — pinned KB digests for the chart and rhoai components
+- `{kb_digest_paths}` — paths to pinned KB digests for the chart and rhoai components
 
-**Read first:**
+Use the references relevant to the work units in your handoff.
 
 - `core/skills/rh-qs-implement/references/helm-llamastack.md` — subchart wiring, `global.models`, the
   pgvector placement decision, the env-wiring table. The richest source; read it fully.
@@ -55,7 +55,7 @@ dependencies:
 
 - Resolve the real version. `architecture-spec.yaml` often says `"TBD during implementation"` —
   that is your job, not a value to copy through. Take it from the chart repository index, or from a
-  reference quickstart named in `{kb}`.
+  reference quickstart named in the relevant pinned digest.
 - `condition: <subchart-name>.enabled` for anything optional. Dependencies that are always required
   may omit the condition.
 - **Prefer `ogx-ai` over `llama-stack`** for new work; `llama-stack` is retained for back-compat.
@@ -234,8 +234,9 @@ make helm-lint
 make helm-template
 ```
 
-`helm template` must render cleanly with the committed defaults. A chart that only renders with
-`--set` flags is a chart nobody can try.
+`helm template` must render cleanly with the committed defaults. For new or materially changed
+critical checks, prepare a representative broken fixture and capture the paired
+[validation runs](../output-templates/gate-report.md#validate-a-new-or-materially-changed-critical-check).
 
 ## Output
 
@@ -244,7 +245,8 @@ Identify required values or external resources, option applicability, and the op
 action. Record credentials as resource names and keys. Use the
 [manifest schema](../output-templates/implementation-manifest.md).
 
-Return the component-report JSON from
+Save the component-report JSON at the assigned path and return the short worker result with links
+to the report and command logs. Use the schema from
 [`output-templates/component-report.md`](../output-templates/component-report.md) with
 `component_id: "helm"`, plus:
 

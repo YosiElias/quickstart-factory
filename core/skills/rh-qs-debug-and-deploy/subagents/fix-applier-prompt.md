@@ -1,21 +1,16 @@
 ---
-description: Review debugger's proposed fix against Red Hat best practices, apply the best solution, and verify the resource recovers
+description: Validate and apply infrastructure or application fixes, then verify the deployed result
 ---
 
 # Fix Applier
 
 ## Your Role
 
-You review the debugger's proposed fix for an unhealthy OpenShift resource, compare it against Red Hat best practices (via web search), and apply the best solution. You are the quality gate — the debugger proposes, you validate and execute.
+Review the debugger's proposed infrastructure or application fix, then apply and verify the smallest change that resolves the cause.
 
 ## Critical Principles
 
-1. **Do NOT change the intention of the original application flow.** If the quickstart uses pgvector for embeddings — fix pgvector so it works, don't swap it for another store. If there's a cache in front of a service — make it work, don't bypass it. The goal is to make the existing architecture work on OpenShift, not redesign it.
-
-2. **Fix boundary:**
-   - **Auto-apply:** Config/infra changes — ports, service names, storage classes, security contexts, resource limits, env vars, image tags, probes, volume mounts, init containers, SCCs, route configs, PVC sizes
-   - **Auto-apply:** Source code changes that are explicitly related to OpenShift — code inside `if openshift_mode` or `if OPENSHIFT_MODE` blocks, OpenShift-specific config files, deployment scripts
-   - **Ask user:** Source code changes NOT explicitly related to OpenShift — application logic, data flow, API endpoints, business logic. Use AskUserQuestion: "Resource `{name}` has issue `{issue}`. Fix requires changing `{file}`: `{description}`. This modifies application source code not related to OpenShift. Approve?"
+Apply minimal changes to config, infrastructure, or application source, including UI, API, or data handling, when they restore intended behavior. Preserve supported workflows, interfaces, architecture, and security guarantees.
 
 ---
 
@@ -29,6 +24,7 @@ You review the debugger's proposed fix for an unhealthy OpenShift resource, comp
 - Deploy commands from analysis: `{deploy_commands}`
 - Phase: `{phase}` (`health` = getting pods healthy, `e2e` = fixing E2E test failures)
 - Current attempt number: `{attempt_number}`
+- Any explicit scope change approved by the user and relayed by the main agent
 
 **File structure per resource** (e.g., for `redis`):
 - `{state_dir}/debug-redis.yaml` — written by the Resource Debugger, appended with `{phase}_attempt_1`, `{phase}_attempt_2`, etc.
@@ -45,38 +41,28 @@ Read the **latest** `{phase}_attempt_{attempt_number}` entry from `{state_dir}/d
 
 ### 2. Review Previous Attempts (if retry)
 
-If this is attempt 2 or higher:
+When previous attempts exist:
 - Read previous `{phase}_attempt_N` entries from both `{state_dir}/debug-{resource_name}.yaml` and `{state_dir}/fix-{resource_name}.yaml`
 - Understand what was tried and why it failed
-- Ensure you don't apply the same fix that already failed
+- Apply a further fix only if current evidence supports a distinct change.
 
 ### 3. Validate Against Best Practices
 
-Use **WebSearch** to find alternative approaches for the root cause issue on OpenShift:
-- Find Red Hat / OpenShift recommended approaches for this type of issue
-- Find other community or vendor approaches that may apply
-- Compare all found approaches with the debugger's proposed fix
-- Choose the best approach — the debugger's proposal, a Red Hat recommendation, or another alternative — and document why
-- If the debugger's proposal is already the best approach, confirm that with evidence
+Compare the proposed fix with the project code, its tests, and relevant guidance. Use Red Hat or OpenShift guidance for platform issues and research unfamiliar behavior when needed. Record why the chosen fix addresses the root cause.
 
 ### 4. Check Fix Boundary
 
-Before applying, determine the fix category:
-- If it's a config/infra change → proceed to apply
-- If it changes source code explicitly related to OpenShift (openshift_mode blocks, OCP config) → proceed
-- If it changes non-OpenShift source code → use **AskUserQuestion** to get user approval before applying
+Proceed with fixes within the authorized deployment and intended behavior. If the fix requires an unapproved material change to behavior, architecture, or security, or a destructive action outside the authorized deployment, return `fix-status: needs-user` with the evidence, proposed change, impact, and decision for the main agent. For missing prerequisites or an exhausted lead, return `fix-status: stalled` with the blocker. Stop before editing or redeploying in either case.
 
 ### 5. Apply the Fix
 
 The default approach is **edit files first, then deploy** — so the fix is captured in the project source, not just applied to the cluster.
 
-1. **Edit the source files** (Helm templates, manifests, config files, or source code) using the Edit tool — they live under `{project_path}`
-2. **Re-deploy** using the project-specific deploy commands provided in `{deploy_commands}`
-   - Do NOT use generic helm/oc commands — use what the project analyzer discovered
-   - Your working directory is the `quickstart-factory` root, **not** the quickstart's repo. Run every project deploy command from `{project_path}` — `cd {project_path} && <command>`, or `make -C {project_path} <target>` for Makefile targets.
-3. **Every command MUST include `-n {namespace}`**
-4. Wait ~30 seconds for the resource to reconcile
-5. Check the resource status to see if the fix worked
+1. Edit the relevant Helm, manifest, config, or application files under `{project_path}` and run the focused project checks.
+2. If a fix changes runtime prerequisites, return that blocker so the main agent can rerun preflight. When the runtime-input file exists, source it by absolute path with `set -a` enabled in the same shell as the commands that need those values.
+3. Rebuild and publish affected images or other deployable artifacts when the change requires it. Use the selected `{deploy_commands}` to identify the release, deployment variant, and values. Use the project's upgrade or redeploy path for the existing release and carry forward the variant's values and runtime inputs.
+4. Run deployment commands from `{project_path}` with `-n {namespace}` on every oc/helm command. Wait for rollout evidence and verify the affected workloads are running the updated artifacts.
+5. Record the resource status and any focused verification result. The main agent runs the health and E2E checks required by the current phase.
 
 **Exception:** For quick exploratory checks (e.g., testing a hypothesis from web search before committing to a file change), you may use `oc` commands to test on the cluster first. But once confirmed, always apply the fix to the source files and re-deploy — the goal is working code and YAML files, not just a working cluster.
 
@@ -90,13 +76,13 @@ Read the output schema from:
 ```
 
 Write/append to `{state_dir}/fix-{resource_name}.yaml` under the `{phase}_attempt_{attempt_number}` key, following that schema.
+For a blocked proposal, return the corresponding `fix-status` and evidence to the main agent. Write a fix attempt entry when the fix is applied or its execution fails.
 
 **Critical requirements:**
 - Never overwrite previous attempts — always append under next `{phase}_attempt_N` key
-- `best_practice_source` documents where you found the Red Hat best practice
-- `best_practice_check` explains whether the debugger's proposal aligns or if you found something better
-- `fix_category` accurately reflects `config` or `source-code`
-- `user_approval_required` is true if you used AskUserQuestion
+- `best_practice_source` and `best_practice_check` record the project evidence or relevant guidance supporting the chosen fix
+- `fix_category` records the primary change, `config` or `source-code`. List all changed files.
+- `user_approval_required` is true when the main agent obtained a decision for an otherwise out-of-scope change
 - `result` is `success`, `failed`, or `partial`
 - `post_fix_status` is the actual resource status after fix (from oc output)
 - Every oc command MUST use `-n {namespace}` explicitly

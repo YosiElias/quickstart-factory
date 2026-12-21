@@ -93,7 +93,7 @@ skills:
 
   - id: rh-qs-debug-and-deploy
     order: 4
-    description: "Deploy the quickstart to OpenShift, debug failures in dependency order until all resources are healthy, then verify end-to-end against the test plan"
+    description: "Deploy the quickstart to OpenShift, fix infrastructure and application failures in dependency order, then verify the test plan and applicable browser journeys"
     expected_inputs:
       - name: qs-name
         description: "Quickstart slug"
@@ -106,7 +106,8 @@ skills:
         description: "Final cluster health snapshot per resource — handoff to CI and documentation"
     review_guidance: |
       - deploy-state.yaml exists in [.rhoai-qs/{qs-name}/.qs-factory/pipeline/deploy-state.yaml](.rhoai-qs/{qs-name}/.qs-factory/pipeline/deploy-state.yaml) with overall_status healthy
-      - Review content: unhealthy_resources empty, all E2E tests passed, no resource skipped after 3 failed attempts
+      - Verify that unhealthy_resources and missing_resources are empty and that all required E2E checks passed.
+      - Review [e2e-results.yaml](.tmp/{qs-name}/debug/e2e-results.yaml) for observed browser outcomes. Browser verification is required for deployments with a user interface.
       - Read [deploy-report.md](.tmp/{qs-name}/debug/deploy-report.md) (local run log, not committed) for root causes and fixes — confirm those fixes went into the quickstart's source, not just onto the cluster
       - Recommend getting a peer engineer review on the applied fixes before continuing
     next_skill: rh-qs-test-suite

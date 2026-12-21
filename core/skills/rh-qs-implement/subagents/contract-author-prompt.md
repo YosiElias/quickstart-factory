@@ -22,8 +22,8 @@ precisely.
 
 **Input Parameters:**
 
-- `{spec_path}` — `.qs-factory/pipeline/implementation-spec.yaml`
-- `{architecture_spec_path}` — `.qs-factory/designs/architecture-spec.yaml`
+- `{spec_path}` — the approved implementation spec supplied in the handoff
+- `{architecture_spec_path}` — the pinned architecture spec supplied in the handoff
 - `{contracts}` — the `contracts` block from the implementation spec: one entry per interface, each
   with `id`, `kind`, `path`, `owner`, `consumers`, `guarantees`
 
@@ -123,6 +123,9 @@ Both subagents on either side of an interface need the second answer as much as 
 
 - Every component pair in `integration_patterns.protocols` is covered by some contract.
 - Every `data_flow` can be traced end to end through the contracts, with no undefined hop.
+- Walk each approved journey from its stated inputs. Check that the contracts let each caller
+  obtain every required value and produce the outcome. If the plan omits a necessary capability,
+  report `blocked` with the journey ID and missing step so the main agent can reopen the plan.
 - No contract references a component that does not exist in the architecture spec.
 - Every error code in `errors.md` is reachable from some documented failure, and every error
   response in the OpenAPI references a code from the table.
@@ -134,7 +137,7 @@ retries, and persistence when the approved requirements call for them.
 
 ## Output
 
-Return only this JSON object.
+Save this JSON at the assigned report path and return the short worker result with that path.
 
 ```json
 {

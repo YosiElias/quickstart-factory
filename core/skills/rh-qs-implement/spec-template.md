@@ -3,7 +3,8 @@
 The contract between analysis and implementation. Written in Phase 2, approved by the user, then
 treated as the single source of truth for every subagent in Phases 3-7.
 
-**Path:** `.qs-factory/pipeline/implementation-spec.yaml`
+Draft and review the spec in the run directory. The published spec goes to
+`.qs-factory/pipeline/implementation-spec.yaml`.
 
 This document defines the fields and what each means. For the literal file shape to emit, see
 [output-templates/implementation-spec.md](./output-templates/implementation-spec.md).
@@ -72,10 +73,28 @@ inputs:
 
 `out_of_scope` naming an owner is what stops a subagent "helpfully" filling the gap.
 
+### `journeys`
+
+Record each primary workflow and required demo from the design, testing strategy, PRD when
+available, and approved decisions. Include at least one journey, even for a service with no UI.
+These entries carry the original scenario through approval, contract review and deployment.
+
+| Key | Meaning |
+|---|---|
+| `id` | Stable, unique journey ID. |
+| `source` | Requirement, example or user decision that establishes the scenario. |
+| `inputs` | List of actual user inputs and available starting state. Preserve example questions verbatim. Use `[]` if none. |
+| `steps` | Ordered list of strings. Name the component, the source of each required input, the contract used where applicable, and the resulting data or state change. |
+| `outcome` | Observable result and what makes it correct for the original inputs. |
+| `criteria` | Nonempty list of component or global criterion IDs that check the required behavior. |
+
+For example, when a user asks for the highest-ranked items, identify how the system finds and
+ranks them before looking up their details. A test that supplies item IDs covers only the lookup.
+
 ### `conventions`
 
-**Hard limit: 30 lines.** Injected verbatim into every subagent prompt; longer and it stops being
-read. Only what lint and type checking cannot enforce.
+Keep the conventions under 30 lines. Give each worker the conventions relevant to its task. Use
+the section for guidance beyond lint and type checks.
 
 ```yaml
 conventions:
@@ -136,12 +155,12 @@ build_order:
 ```
 
 Ordering rule: topological, with `chart` and `rhoai` nodes contracted. Among ready nodes, build the
-one with the most downstream dependents first, so the most-referenced package lands early and serves
-as `reference_package` for the rest.
+one with the most downstream dependents first so its public interface is available early.
 
 ### `components.<name>` — the work units
 
-One work unit per component. This block, verbatim, is what the implementer subagent receives.
+One work unit per component. Give the implementer its applicable requirements and criteria and the
+path to the approved spec.
 
 ```yaml
 components:
@@ -208,7 +227,8 @@ Same shape as the per-component ones. Covers the whole-repo gates: `make lint`, 
 
 ### `human_review`
 
-**One page.** This is the only thing shown at the Phase 2 gate.
+Keep this section to one page for the approval summary. Include links to the summary and the
+reviewed spec under the skill's [Phase 2 completion rule](./SKILL.md#phases-12--plan-and-approve).
 
 ```yaml
 human_review:

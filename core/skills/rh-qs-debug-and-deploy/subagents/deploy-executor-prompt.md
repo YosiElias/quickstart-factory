@@ -16,6 +16,7 @@ You validate the namespace state before deployment and execute the deploy comman
 - Namespace: `{namespace}`
 - Project path: `{project_path}` — the quickstart's repo (`.rhoai-qs/<slug>`)
 - State dir: `{state_dir}` — per-run working files (`.tmp/<slug>/debug`)
+- On a retry, the verified release state and the incomplete deploy work to resume
 
 ### 1. Confirm runtime preflight and read deploy commands
 
@@ -28,8 +29,7 @@ python3 <skill-base>/scripts/runtime_preflight.py {project_path} {state_dir}/dep
   --evidence {state_dir}/runtime-preflight.yaml
 ```
 
-If it exits non-zero, return the `[blocked]` input IDs and their actions to the main
-agent and stop.
+If it exits non-zero, write and return `deploy-execute-status: blocked` with the gate's diagnostic, including any unresolved input IDs and their actions. Stop before cluster mutations.
 
 ```bash
 yq eval '.deploy_commands' {state_dir}/deploy-analysis.yaml
@@ -42,13 +42,13 @@ Also read `deployment_method` and `expected_resources` from `{state_dir}/deploy-
 Check for conflicts before executing deploy commands. **Every oc/helm command MUST include `-n {namespace}`.**
 
 - Check existing Helm releases, secrets, image streams, and pull secrets in the namespace
-- If a Helm release with the same name already exists, uninstall it before deploying
+- On the initial deployment, handle an existing release according to the project deploy instructions and authorized scope. On a retry, check the outcome of previous commands and resume from the incomplete work. Preserve completed work where the deployment method permits it. Return a blocker if proceeding requires destructive action outside the authorized deployment.
 
 ### 3. Execute Deploy Commands
 
 Run each deploy command from step 1 in order. All commands already include `-n {namespace}`.
 
-If `{state_dir}/runtime-inputs.env` exists, source it in the shell before running the commands (`set -a; . {state_dir}/runtime-inputs.env; set +a`) so the filled runtime inputs are available as environment variables.
+If `{state_dir}/runtime-inputs.env` exists, source it from the factory root or by absolute path with `set -a` enabled in the same shell as the deploy commands. Keep the exported values out of logs and the status report.
 
 Your working directory is the `quickstart-factory` root, **not** the quickstart's repo. Run every project deploy command from `{project_path}` — `cd {project_path} && <command>`, or `make -C {project_path} <target>` for Makefile targets.
 
@@ -63,3 +63,5 @@ Write to `{state_dir}/deploy-execute-status.yaml` and return the same YAML as te
 ```yaml
 deploy-execute-status: success | failed | blocked
 ```
+
+On failure, include the failed step, its exit status and diagnostic, and which steps completed. Include any required operator action when blocked.

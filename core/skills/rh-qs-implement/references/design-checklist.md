@@ -1,16 +1,15 @@
 # Pre-build checklist
 
 Run during Phase 1–2, before the approval gate. These are the questions whose answers are expensive
-to change once a dozen files exist. An item that cannot be answered from
-`architecture-spec.yaml` + `architecture-diagram.mmd` becomes an `open_question` in the spec — it is
-not a thing to guess.
+to change once a dozen files exist. Check the design, PRD when available, and approved user
+decisions. Record unresolved items in `scope.open_questions`.
 
 ## Scope
 
-- [ ] One primary user journey traced end to end through `integration_patterns.data_flows`
+- [ ] Every primary workflow and required demo traced from available inputs to the expected result
+- [ ] Each needed operation has a provider, a caller with the necessary inputs, and a linked check
 - [ ] `out_of_scope` lists each excluded item **with the skill that owns it**
-- [ ] Success is defined as: `make lint`, `make test`, `helm lint`, `helm template` and the contract
-      tests all pass. There is no local runtime and no "demo works locally" criterion.
+- [ ] Local checks cover the required capabilities. Each remaining runtime check has an owner.
 
 ## Components
 

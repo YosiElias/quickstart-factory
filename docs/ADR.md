@@ -393,6 +393,8 @@ Phase 4: Generate security report → .rhoai-qs/<slug>/pipeline/security-report.
 
 ### 7. rh-qs-debug-and-deploy [NEW]
 
+This section records the original design. See the [current skill](../core/skills/rh-qs-debug-and-deploy/SKILL.md) for the active repair, retry, and E2E rules.
+
 **Category:** `core/skills/deployment/rh-qs-debug-and-deploy/`
 
 **Purpose:** Take security-verified source code and YAML/Helm files, deploy to an OpenShift cluster, iteratively debug and fix failures, and run E2E verification from TEST-PLAN.md. Runs after rh-qs-security so that all code and config changes from security fixes are included in the cluster deployment.

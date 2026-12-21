@@ -42,7 +42,7 @@ Not every criterion needs the user to sign off. The rule:
 | rh-qs-architect | Component choices, GPU budget, deployment mode | Chart existence, circular dependency checks |
 | rh-qs-implement | None (implementation follows the spec) | Tests pass, endpoints exist, no placeholder strings |
 | rh-qs-security | Whether to accept `HIGH` findings and proceed | `CRITICAL` findings (always block), scanner execution |
-| rh-qs-debug-and-deploy | Non-OpenShift source code changes during debug | Config/infra fixes, health scans |
+| rh-qs-debug-and-deploy | Deployment choices, operator-only prerequisites, material changes to intended behavior or risk | Config, infrastructure, and application repairs that restore intended behavior |
 | rh-qs-document | All — documentation quality is subjective | Make targets exist, URLs well-formed, diagram matches |
 | rh-qs-ship | PR description review | CI passes |
 
@@ -53,7 +53,7 @@ Two skills have **uncapped refinement** — the user can refine as many times as
 1. **rh-qs-discovery** — The PRD is a collaborative conversation. The agent drafts, the user refines, there is no iteration limit.
 2. **rh-qs-document** — Documentation quality is subjective. The agent generates, the user reviews, refinement continues until the user approves.
 
-All other skills have bounded iteration (typically max 3 attempts), after which the agent documents failures and asks the user how to proceed.
+Other skills follow their own stopping conditions. For `rh-qs-debug-and-deploy`, continue while evidence supports a distinct fix and report any remaining blockers.
 
 ## Approval Flow
 
@@ -109,46 +109,22 @@ When a criterion fails post-implementation, the skill enters its feedback loop (
    (e.g., backend-implementer for API failures,
     containerfile-generator for build failures)
 3. Re-run the failing criterion's validation
-4. Max N iterations (skill-specific, typically 3)
-5. If still failing after max:
-   → Document remaining failures
-   → Ask user: proceed anyway, provide guidance, or stop
+4. Follow the skill's stopping conditions
+5. Document remaining failures and ask the user for any decision or input needed to proceed
 ```
 
-The agent never silently skips a failing criterion. Every failure is either fixed, or explicitly acknowledged by the user.
+Fix and recheck each failure or report it with the evidence and impact. Obtain user approval when continuing requires accepting an unmet criterion.
 
 ## Mid-Execution Approval
 
-User approval doesn't only happen at the spec level. During debug and fix loops, the agent may need to make changes that weren't anticipated in the original spec. The rule is based on the **fix boundary** — what the agent can auto-apply vs what requires the user's permission.
+During debug and fix loops, apply repairs that restore the intended behavior within the authorized scope. Escalate material changes to the user through the main agent.
 
 ### Fix boundary
 
 | Fix type | Auto-apply? | Example |
 |----------|-------------|---------|
-| Config/infra changes | Yes | Ports, service names, storage classes, security contexts, resource limits, env vars, image tags, probes, volume mounts, init containers, PVC sizes, route configs |
-| OpenShift-specific source changes | Yes | Code inside `if openshift_mode` blocks, OCP config files, deployment scripts |
-| Non-OpenShift source code changes | **Ask user** | Application logic, business logic, data flow, API endpoints |
-
-### How it works
-
-When a skill's debug loop proposes a fix that changes application source code:
-
-```
-1. Skill identifies the fix: "Resource api-server has CrashLoopBackOff.
-   Fix requires changing packages/api/src/main.py: add retry logic for
-   database connection."
-
-2. This modifies application source code, not just config/infra.
-
-3. Agent asks the user:
-   "Resource api-server has issue CrashLoopBackOff. Fix requires changing
-    packages/api/src/main.py: add retry logic for DB connection. This
-    modifies application source code. Approve?"
-
-4. User approves or provides alternative guidance.
-
-5. Fix is applied and recorded with user_approval_required: true
-```
+| Infrastructure, config, or source repair that restores intended behavior | Yes | Fix a service name, correct a documented API response, or restore a UI workflow |
+| Material change to scope or risk | **Ask user** | Replace an architectural dependency, change a supported interface, or perform a destructive action outside the authorized deployment |
 
 ### Recording mid-execution approval
 
@@ -161,12 +137,7 @@ fix_attempt:
   result: success | failed | partial
 ```
 
-- `fix_category: config` → auto-applied, `user_approval_required: false`
-- `fix_category: source-code` → depends on whether it's OpenShift-specific
-  - OpenShift-specific → auto-applied, `user_approval_required: false`
-  - Non-OpenShift → `user_approval_required: true`, agent asked the user
-
-This pattern is used primarily by `rh-qs-debug-and-deploy` during its debug loop, but any skill with a fix loop should follow the same boundary.
+For `rh-qs-debug-and-deploy`, set `user_approval_required: true` when the main agent obtained a material scope or risk decision. Routine infrastructure and application repairs use `false`.
 
 ## Validation Rules vs Acceptance Criteria
 

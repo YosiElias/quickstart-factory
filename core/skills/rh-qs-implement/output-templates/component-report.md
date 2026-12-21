@@ -1,11 +1,11 @@
 # Output template — component report
 
-**Returned by:** `component-implementer`, `foundation-builder`, `contract-author`, `helm-integrator`
-**Consumed by:** the main agent, as JSON in the subagent's final message
+**Written by:** `component-implementer`, `foundation-builder`, `helm-integrator`
+**Saved to:** the assigned report path in the factory run directory
 
-The main agent never reads the subagent's work-in-progress. This report is the only record of what
-happened, so it has to be complete and honest. A report that claims success without evidence is
-treated as a failure.
+Save the report and complete command logs at the assigned paths. Return the short worker result
+with links to those files. The main agent reads the evidence it needs to check acceptance or
+route a fix. A passing claim requires actual command output.
 
 ```json
 {
@@ -42,7 +42,8 @@ treated as a failure.
       "criterion_id": "backend-ac-1",
       "command": "uv run pytest packages/api/tests/test_openapi_contract.py -q",
       "exit_code": 0,
-      "output": "1 passed in 0.42s"
+      "output": "1 passed in 0.42s",
+      "log_path": "<assigned log path>"
     }
   ],
 

@@ -1,6 +1,6 @@
 ---
 name: rh-qs-debug-and-deploy
-description: Deploy an AI Quickstart to OpenShift, debug failures in dependency order until all resources are healthy, and verify end-to-end
+description: Deploy an AI Quickstart to OpenShift, fix infrastructure and application failures in dependency order, and verify end-to-end, including browser journeys for quickstarts with a UI
 argument-hint: <qs-slug> [namespace]
 allowed-tools: Bash, Read, Write, Edit, Agent, AskUserQuestion, WebSearch
 ---
@@ -13,7 +13,7 @@ You are deploying an AI Quickstart to an OpenShift cluster, debugging any failur
 
 ## Goal
 
-Deploy the quickstart, get all resources healthy, and pass the full test plan — with minimal changes that preserve the original application flow.
+Deploy the quickstart, get all expected resources healthy, and pass the full test plan, including the main user journeys in a browser when the selected deployment has a UI.
 
 ## Input
 
@@ -21,24 +21,24 @@ This skill runs with the working directory at the **`quickstart-factory` repo ro
 
 User provides:
 - **Quickstart slug**: resolved in Phase 0. From it the skill derives the two paths used everywhere else:
-  - `{project_path}` = `.rhoai-qs/{slug}` — the quickstart's own repo (application code, Helm charts, Makefile, deployment docs). Its `pipeline/` subdirectory holds the files that must outlive a run.
+  - `{project_path}` = `.rhoai-qs/{slug}` — the quickstart's own repo (application code, Helm charts, Makefile, deployment docs). Its `.qs-factory/pipeline/` subdirectory holds the files that must outlive a run.
   - `{state_dir}` = `.tmp/{slug}/debug` — all per-run working files (gitignored, rotated on every run).
 - **Namespace** _(optional)_: Target OpenShift namespace. If omitted, the Cluster Access Validator subagent derives a unique default namespace (see Phase 1a).
 
 ## Critical Rules
 
-1. **Every oc/helm command MUST use `-n <namespace>` explicitly** — never rely on current context
-2. **Do NOT change the intention of the original application flow** — fix deployment/config so the existing architecture works on OpenShift
-3. **Auto-apply** config/infra fixes: ports, service names, storage classes, security contexts, resource limits, env vars, image tags, probes, volumes, SCCs
-4. **Auto-apply** source code changes explicitly related to OpenShift (inside `if openshift_mode` blocks, OCP-specific config)
-5. **Ask user** for source code changes NOT explicitly related to OpenShift — use AskUserQuestion
-6. **Project-specific deploy commands** — never hardcode generic helm/oc commands; use what the Project Analyzer discovers
-7. **Never guess the deployment variant** — when the analyzer finds multiple mutually-exclusive OpenShift deployment paths, ask the user before deploying (Phase 1d)
-8. **Max 3 fix attempts per resource per phase** — escalate to user after 3 failed attempts (health and e2e phases each get 3 attempts)
+1. **Use `-n <namespace>` explicitly on every oc/helm command**, except for the read-only namespace-enforcement probe in Phase 1a.
+2. **Apply minimal fixes to infrastructure, configuration, or application code** to restore intended behavior. Preserve the supported workflows, interfaces, architecture, and security guarantees.
+3. **The main agent handles user decisions.** Ask for operator-only inputs or access, a choice of deployment variant, or approval for a material change to intended behavior, architecture, security, or destructive actions outside the authorized deployment. Workers return the blocker, evidence, and requested action to the main agent.
+4. **Use project-specific deployment commands** discovered by the Project Analyzer.
+
+### When to keep working
+
+Continue while fresh evidence supports a distinct diagnosis or fix, or confirms a transient prerequisite has recovered. Review previous attempts and record what changed and how the latest check responded. Attempt numbers track history. Pause the affected work when a failure recurs without a new lead, progress depends on a decision or input only the user can supply, or a safe next step is unavailable. Continue independent checks where possible. Ask the user only if they can unblock a concrete next step. Keep unresolved work visible in the final report.
 
 ## Workflow
 
-> **Note:** Some phases below spawn subagents via the Agent tool. Subagent prompt files in `subagents/` are loaded by those subagents — do not read them yourself.
+> Worker prompt and output-template paths are relative to this skill directory. Pass the resolved prompt path to the worker so it can load the instructions.
 
 ### Phase 0: Resolve Quickstart Context
 
@@ -78,14 +78,9 @@ Slug: {slug}
 Namespace: {namespace if provided, else ""}
 """
 )
-namespace = result.split("namespace:")[1].strip()  # extract from "namespace: <value>"
 ```
 
-Verifies login and namespace existence — prompts user interactively if anything needs fixing. If no namespace was provided, the subagent derives a unique default. Returns `namespace: <value>` on success — this serves as the success marker for the subagent.
-
-**Output validation**: If the subagent returns no text or the returned text does not contain `namespace:`, treat it as a validation failure and re-run the subagent (max 2 retries). If it still fails after retries, stop and report the cluster access failure to the user. Extract the namespace value from the `namespace:` line.
-
-Use the returned namespace as `{namespace}` for all subsequent phases.
+Use the returned `namespace` only on `cluster-access-status: passed`. On `blocked`, review the evidence. Handle recoverable issues and relay any operator action or decision to the user yourself. Pass any authorization back to the validator and recheck once the prerequisite changes. Treat an empty or invalid response as unverified, applying the same evidence-based retry policy before proceeding.
 
 #### 1b. Create State Directory
 
@@ -97,7 +92,7 @@ mkdir -p ".tmp/{slug}/debug"
 mkdir -p ".rhoai-qs/{slug}/.qs-factory/pipeline"
 ```
 
-Rotation only ever touches `{state_dir}` — the persistent files under `{project_path}/pipeline/` (`deploy-state.yaml`, `test-plan.md`) survive every run.
+Rotation only touches `{state_dir}`. The persistent health snapshot and saved test plan live under `{project_path}/.qs-factory/pipeline/`.
 
 #### 1c. Spawn Project Analyzer Subagent
 
@@ -163,7 +158,7 @@ Namespace: {namespace}
 )
 ```
 
-**Output validation**: If the subagent's return text does not contain `preflight-status: passed`, treat it as blocked — it returns the unresolved required inputs and their operator actions. Surface them to the user; once the operator resolves them, re-run the subagent. Continue to Phase 2 only after the preflight passes.
+Continue only on `preflight-status: passed`. On `blocked`, review the returned unresolved inputs and resolve what you can. If the worker returns a `runtime_inputs_file`, ask the user to complete the marked fields at that absolute path, save, and confirm. Ask for any other operator-only actions the worker identified. Credential values belong in the file. Once the user reports completion, re-run the worker with the same state directory so it can verify the saved values and return any remaining blockers.
 
 ---
 
@@ -186,9 +181,9 @@ Runtime preflight evidence: {state_dir}/runtime-preflight.yaml
 )
 ```
 
-If the executor returns `deploy-execute-status: blocked`, re-run the Runtime Preflight Validator subagent (Phase 1e).
-
-**Output validation**: If the subagent's return text does not contain `deploy-execute-status: success`, treat it as a deployment failure and re-run the subagent (max 2 retries). If it still fails after retries, stop and report the deployment failure to the user.
+- `deploy-execute-status: success` → run the health scan.
+- `deploy-execute-status: blocked` → resolve runtime-input blockers through Phase 1e. Handle other blockers using the reported evidence and any required operator decision. Resume when the prerequisite is verified.
+- Failure or missing status → inspect the failed command, its output, and the current release state. Correct the cause or confirm a transient prerequisite has recovered before retrying. Resume from the incomplete work, accounting for any cluster changes already made. Report a failed or blocked deployment if the evidence supports no safe next step.
 
 ---
 
@@ -210,19 +205,19 @@ Expected resources file: {state_dir}/deploy-analysis.yaml (read ONLY the expecte
 )
 ```
 
-**Output**: `{project_path}/pipeline/deploy-state.yaml`
+**Output**: `{project_path}/.qs-factory/pipeline/deploy-state.yaml`
 
-Read `unhealthy_resources` field from the state file.
-- If empty (all healthy) → skip to Phase 5
-- If unhealthy resources exist → enter Phase 4
+Read `unhealthy_resources` and `missing_resources` from the state file.
+- If both are empty → skip to Phase 5
+- Otherwise → enter Phase 4
 
 ---
 
 ### Phase 4: Debug Loop
 
-Read `dependency_order` from `{state_dir}/deploy-analysis.yaml` to sort unhealthy resources — fix leaves first (resources with no dependencies), then work up.
+Use `dependency_order` from `{state_dir}/deploy-analysis.yaml` to sort unhealthy and missing resources, starting with those that have no dependencies.
 
-**For each unhealthy resource** (in dependency order):
+**For each implicated resource**:
 
 #### 4a. Spawn Debugger Subagent
 
@@ -240,11 +235,12 @@ Project path: {project_path}
 State dir: {state_dir}
 Phase: health
 Current attempt number (attempt_number): {attempt_number}
+Failure evidence: {latest_scan_or_e2e_result}
 """
 )
 ```
 
-**Output**: `{state_dir}/debug-{resource_name}.yaml` — appended with `health_attempt_{N}` entry containing root cause and proposed fix
+**Output**: `{state_dir}/debug-{resource_name}.yaml` with the evidence and proposed fix for this attempt. If the debugger reports a blocker without a proposed fix, handle it using the criteria in “When to keep working.”
 
 #### 4b. Spawn Fix Applier Subagent
 
@@ -268,46 +264,40 @@ State dir: {state_dir}
 Deploy commands: {deploy_commands}
 Phase: health
 Current attempt number (attempt_number): {attempt_number}
+Approved scope change (if any): {approved_change}
 """
 )
 ```
 
-**Output**: `{state_dir}/fix-{resource_name}.yaml` updated with `health_attempt_{N}` entry
+**Output**: `{state_dir}/fix-{resource_name}.yaml` updated with a `health_attempt_{N}` entry when the fix is attempted
+
+If the applier returns `fix-status: needs-user`, review the proposed change and ask the user only for the decision that prevents progress. If authorized, pass the approved change back to the applier. If it returns `fix-status: stalled`, use its evidence to look for a distinct lead or report the blocker.
 
 #### 4c. Re-scan Health
 
 Spawn Health Scanner subagent (same as Phase 3) to re-scan ALL resources.
 
-**Output**: Updated `{project_path}/pipeline/deploy-state.yaml`
+**Output**: Updated `{project_path}/.qs-factory/pipeline/deploy-state.yaml`
 
 #### 4d. Evaluate Result
 
-Read `unhealthy_resources` from updated state file:
+Use the latest scan and the attempt history to decide what to do next:
 
-- **Resource now healthy** → move to next unhealthy resource
-- **Still unhealthy AND attempt < 3** → back to 4a with incremented attempt number
-  - Debugger reads previous `health_attempt_*` entries from both `{state_dir}/debug-{resource_name}.yaml` and `{state_dir}/fix-{resource_name}.yaml`
-- **Attempt = 3** → AskUserQuestion:
-  ```
-  "Resource {resource_name} ({resource_kind}) is still unhealthy after 3 fix attempts:
+- **Resource healthy** → move to the next issue from the latest scan.
+- **Still failing and fresh evidence supports a distinct fix** → return to 4a with the new evidence and next attempt number.
+- **Work stalled or a decision is needed** → record the observed failure, fixes tried, and any operator decision or input needed. Leave the issue open while checking work that can proceed independently.
 
-  Attempt 1: {issue} → {fix_applied} → {result}
-  Attempt 2: {issue} → {fix_applied} → {result}
-  Attempt 3: {issue} → {fix_applied} → {result}
-
-  Options:
-  A. Skip this resource and continue with others
-  B. Provide guidance on how to fix this resource
-  C. Stop deployment and investigate manually"
-  ```
-
-Continue to next unhealthy resource until all processed.
-
-**Note:** Since every resource either gets fixed or is escalated to the user at attempt 3, reaching Phase 5 with unhealthy resources should be very rare (only if user chose to skip).
+Run any applicable E2E tests against the deployment that is available. Carry missing or unhealthy resources forward into the final report.
 
 ---
 
 ### Phase 5: E2E Testing & Debug
+
+Use the original test plan and the selected deployment's approved journeys from
+`{project_path}/.qs-factory/pipeline/implementation-spec.yaml`. Check the PRD, design and
+documentation for omitted journeys or older specs. Preserve the inputs, steps and expected
+outcome of each scenario across attempts. Run first-use scenarios before other checks consume
+their starting state.
 
 #### 5a. Run E2E Tests
 
@@ -329,23 +319,28 @@ Namespace: {namespace}
 
 **Output**: `{state_dir}/e2e-results.yaml`
 
+For UI deployments, require browser interaction from normal entry through sign-in and return
+when applicable, then through the user action and visible result. If image input is unavailable,
+use browser automation with DOM or accessibility snapshots, controls and visible text. Verify
+that the expected controls are usable. API calls and bundle inspection are diagnostic only.
+If the worker lacks browser access, use its route, steps and expected outcomes to complete the
+walkthrough yourself. Update the results, totals and UI status on every affected retest. Request
+operator-only access when needed. Record inaccessible steps and the reason.
+
+Compare each result with the original scenario. An observed mismatch (including a login loop,
+missing control or incorrect answer) is a failure. Keep it failed until that scenario passes,
+even when a later attempt is blocked. Record alternate inputs or paths as diagnostics under
+the original check. Never count them as passes or move an unmet expectation to a separate
+optional check. Handle material changes to intended behavior under Critical Rule 3.
+
 Read the results:
-- All tests pass → skip to Phase 6
-- Failures → read `failure_summary` to identify which resource(s) are causing failures, enter 5b
+- All required checks passed on the current revision and `ui_verification.status` is `pass` or confirmed `not_applicable` → go to Phase 6.
+- Failures → read `failure_summary` to identify the affected resource or application component and enter 5b.
+- Blocked, skipped, or missing results → recover the checks where possible. Carry unresolved coverage into Phase 6.
 
 #### 5b. E2E Debug Loop
 
-Same debug→fix cycle as Phase 4, but with `Phase: e2e` and max 3 attempts per resource.
-
-For each implicated resource (in dependency order):
-
-1. Spawn Debugger subagent (same as 4a, but pass `Phase: e2e`)
-2. Spawn Fix Applier subagent (same as 4b, but pass `Phase: e2e`)
-3. Re-run E2E Tester (same as 5a) to check if the failure is resolved
-4. Evaluate:
-   - **E2E test now passes for this resource** → move to next implicated resource
-   - **Still failing AND attempt < 3** → retry with incremented attempt number
-   - **Attempt = 3** → escalate to user (same AskUserQuestion format as Phase 4d)
+Reuse the debugger and fix applier from Steps 4a–4b with `Phase: e2e` for each implicated resource or application component in dependency order. Pass the failing steps and actual versus expected results. Re-scan namespace health after any attempt that could have changed the deployment and handle regressions through Phase 4. Verify the updated rollout and re-run the affected check. Resolve the failure only when that check passes, including the browser journey for UI failures. Apply the same evidence-based stopping conditions to persistent failures and blocked checks. Run Phase 5a on the final deployed revision after repairs to establish the final result.
 
 The debug/fix files (`{state_dir}/debug-{resource_name}.yaml`, `{state_dir}/fix-{resource_name}.yaml`) are the same files used in Phase 4. E2E attempts are written under `e2e_attempt_N` keys — separate from `health_attempt_N` keys, so full history is preserved.
 
@@ -356,12 +351,12 @@ The debug/fix files (`{state_dir}/debug-{resource_name}.yaml`, `{state_dir}/fix-
 **Read `output-templates/final-report-template.md` before continuing** for report format.
 
 Generate the final report including:
-- Deployment status
+- Deployment status and final deployed revision. Reconcile test IDs, inputs, expected outcomes and totals with the plan and approved journeys. Report success only when the latest health scan shows all expected resources healthy and every required check, including applicable browser journeys, passed on that revision.
 - Deployment option deployed (read `selected_option_id` from `{state_dir}/deploy-analysis.yaml`; omit when the project had a single path)
 - Resources deployed and final state
 - Issues found and fixes applied (read from `{state_dir}/fix-*.yaml` files)
-- E2E test results (pass/fail per test)
-- If E2E failures: clear description of what failed and why
+- E2E results, including observed browser outcomes and any evidence paths
+- Failed, skipped, and blocked checks with their reasons and any required operator action
 - Files modified during debugging
 
 Print it to the user **and** write the same content to `{state_dir}/deploy-report.md`. Write it on every outcome, including partial success and E2E failures.
@@ -377,8 +372,6 @@ Print it to the user **and** write the same content to `{state_dir}/deploy-repor
 - Fix resources in dependency order (leaves first)
 - Read `unhealthy_resources` field first from state file
 - Let subagents handle diagnosis and fixing — keep orchestration clean
-- Escalate to user after 3 failed attempts per resource per phase (health and e2e are separate)
-- Debug E2E failures using the same debug→fix cycle with `Phase: e2e`
 
 ### DON'T (never do any of these):
 - Never read subagent prompt files in the main agent
@@ -386,9 +379,7 @@ Print it to the user **and** write the same content to `{state_dir}/deploy-repor
 - Never deploy a project that has `deployment_options` without a `selected_option_id` recorded in `{state_dir}/deploy-analysis.yaml`
 - Never record the selected deployment option anywhere other than `{state_dir}/deploy-analysis.yaml`
 - Never change the intention of the original application flow
-- Never apply source code changes not related to OpenShift without user approval
 - Never skip health scan after a fix (always re-scan full namespace)
-- Never exceed 3 debug attempts per resource per phase
 
 ## References
 
@@ -402,7 +393,7 @@ Print it to the user **and** write the same content to `{state_dir}/deploy-repor
 
 ## Pipeline checkpoint
 
-Run the checkpoint:
+Run the completion checkpoint only when the final report status is `SUCCESS`:
 
 ```bash
 python3 core/flow/pipeline-checkpoint.py --skill-name rh-qs-debug-and-deploy --qs-name {qs-name}

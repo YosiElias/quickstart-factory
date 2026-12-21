@@ -150,7 +150,7 @@ Each skill EPIC replaces the placeholders with skill-specific concern areas. The
 | rh-qs-architect | Model sizing, GPU dependency, data residency, chart compatibility, scope creep |
 | rh-qs-implement | Vertical slice (thinnest path), hardcoded values, error handling, async consistency, security |
 | rh-qs-security | False positive filtering, compliance context (HIPAA/PCI if PRD specifies), GPU security contexts |
-| rh-qs-debug-and-deploy | Namespace isolation, don't change application intent, dependency-order debugging, max 3 attempts per resource |
+| rh-qs-debug-and-deploy | Namespace isolation, preserve application intent, fix in dependency order while evidence supports progress, verify deployed user journeys in a browser |
 | rh-qs-document | Verbosity, accuracy (every command must work), completeness, audience (user-facing not developer-facing) |
 | rh-qs-ship | PR description accuracy, blog post tone, no credentials in PR body, backlog cross-reference |
 | rh-qs-update | Backward compatibility, semantic versioning awareness, test regression detection |

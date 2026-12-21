@@ -16,7 +16,7 @@ The main agent reads ONLY the `unhealthy_resources` and `healthy_resources` fiel
 
 **Input Parameters:**
 - Namespace: `{namespace}`
-- Project path: `{project_path}` — the quickstart's repo (`.rhoai-qs/<slug>`); you write the state file to its `pipeline/` subdirectory
+- Project path: `{project_path}` — the quickstart's repo (`.rhoai-qs/<slug>`); write the state file under `.qs-factory/pipeline/`
 - Expected resources field extracted from `{state_dir}/deploy-analysis.yaml` (only the `expected_resources` field — do NOT read the full analysis file)
 
 ### 1. Extract Expected Resources
@@ -49,8 +49,7 @@ Check each expected resource:
 
 ### 4. Check Previous State
 
-If `{project_path}/pipeline/deploy-state.yaml` already exists (this is a re-scan after a fix):
-- Read the previous state
+If previous state exists at `{project_path}/.qs-factory/pipeline/deploy-state.yaml`, read it. Use the legacy `{project_path}/pipeline/deploy-state.yaml` as a read fallback:
 - Preserve `debug_attempts` counts from previous state
 - Track what changed in `changes_since_last_scan`
 
@@ -63,12 +62,12 @@ Read the output schema from:
 ./output-templates/deploy-state-template.md
 ```
 
-Write to `{project_path}/pipeline/deploy-state.yaml` following that schema.
+Write to `{project_path}/.qs-factory/pipeline/deploy-state.yaml` following that schema.
 
 **Critical requirements:**
 - `unhealthy_resources` and `healthy_resources` MUST be top-level fields
 - Include `brief_reason` for each unhealthy resource (one line explaining why)
 - Preserve `debug_attempts` from previous state if updating
-- `overall_status`: `healthy` if all expected resources running, `degraded` if some unhealthy, `failing` if most unhealthy
+- `overall_status`: `healthy` when all expected resources exist and are healthy, `degraded` when some are missing or unhealthy, and `failing` when most are missing or unhealthy
 
 **Important:** Every oc command MUST use `-n {namespace}` explicitly.

@@ -6,10 +6,12 @@ From the factory root, use `python3 <skill>/scripts/run_state.py <run-dir> <acti
 - `start <canonical-checkout> [--prd <path>]` records Git and pins design inputs under `inputs/`.
   A clean checkout is the candidate. A dirty checkout gets a retained worktree and branch at
   the starting commit. Read the design copies even when the original files were ignored by Git.
-- Keep the planner’s spec in the run directory. After explicit approval, run
-  `approve <spec> --decision <exact approval>`. The revision includes requirements, approaches,
-  decisions and input references. Criterion commands and results, deviations, and generated
-  contract hashes can be updated independently. The main agent owns those spec updates.
+- Keep the planner's working spec and the unchanged reviewed copy in the run directory. Check the
+  working file against the reviewed copy's SHA-256 before running
+  `approve <spec> --decision <exact approval>` on the working spec. The run state records a
+  normalized plan revision covering requirements, approaches, decisions, and input references.
+  The main agent can add criterion commands and results, deviations, and generated contract hashes
+  without changing that plan revision.
 - `begin <unit>` saves the pre-task commit against which to check scope. Give the worker a
   literal write allowlist: the foundation owns workspace configuration, lockfiles and gate
   configuration, the contract author owns `contracts/`, and the Helm integrator owns the chart
@@ -20,9 +22,10 @@ From the factory root, use `python3 <skill>/scripts/run_state.py <run-dir> <acti
   denotes a directory. Git scope includes committed, staged, unstaged and untracked paths.
 - Save attempt evidence under the run directory and use `record <result> <report>`. Record
   outstanding questions and blockers with `pending <reason>`. The main agent commits after a
-  passing gate and uses `accept <report>` to advance the verified commit. Stage any intentionally tracked ignored paths before recording a passing result. The state binds
-  the passing report to the candidate tree and checks both at acceptance. Count only failed
-  implementation attempts toward the two retries. Status shows the remaining retry budget.
+  passing gate and uses `accept <report>` to advance the verified commit. Stage any intentionally
+  tracked ignored paths before recording a passing result. The state binds the passing report to
+  the candidate tree and checks both at acceptance. Status shows the recorded attempts and pending
+  blocker so the owner can use the latest evidence to decide whether a distinct fix is available.
 - After interruption, use `status` to reconcile Git, approval, pinned inputs and the active unit.
   Continue from the last accepted commit. Inspect in-flight changes against the unit’s baseline.
   If a commit was made before the accept step, reconcile the saved report against that commit

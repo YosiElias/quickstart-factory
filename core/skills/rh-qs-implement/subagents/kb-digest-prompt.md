@@ -96,7 +96,7 @@ next edit** — the implementer is required to turn each into a test or to justi
 
 ## Output
 
-Return only this JSON object.
+Save this JSON at the assigned digest path and return the short worker result with that path.
 
 ```json
 {
