@@ -21,7 +21,7 @@ class GateTests(unittest.TestCase):
                 ".PHONY: lint typecheck test\n"
                 "lint:\n\t@true\n"
                 "typecheck:\n\t@./mypy --config-file config/mypy.ini packages/\n"
-                "test:\n\t@python3 -m unittest test_api\n"
+                "test:\n\t@python3 -B -m unittest test_api\n"
             )
             mypy = root / "mypy"
             mypy.write_text('#!/bin/sh\n[ "$*" = "--config-file config/mypy.ini packages/" ]\n')
