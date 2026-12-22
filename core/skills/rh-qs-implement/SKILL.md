@@ -52,7 +52,6 @@ entire Helm chart.
 |---|---|
 | `.github/workflows/**` — all CI | `rh-qs-test-suite` |
 | `README.md`, `docs/**` | `rh-qs-document` |
-| Any `oc` or `kubectl` invocation | `rh-qs-secure` — agents use Helm/Makefile targets only |
 | Cluster deployment and debugging | `rh-qs-debug-and-deploy` |
 | `compose.yml` or any local-runtime file | Nobody — OpenShift is the only deploy target |
 

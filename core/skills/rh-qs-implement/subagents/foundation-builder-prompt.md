@@ -147,7 +147,7 @@ Additionally include:
 - `compose.yml` or any local-runtime file. OpenShift is the only deploy target.
 - `README.md` or `docs/` content — `rh-qs-document` owns those.
 - Any `oc` or `kubectl` invocation, in a Makefile target or anywhere else. Cluster interaction goes
-  through Helm, per `rh-qs-secure`.
+  through Helm, always.
 - Application code for any component. You build the shared surface; implementers build components.
 - Anything under `chart/` — `helm-integrator` owns it.
 - A secret value anywhere, including in `.env.example`.

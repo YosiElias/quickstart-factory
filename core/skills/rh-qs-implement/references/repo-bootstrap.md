@@ -65,7 +65,7 @@ Never created here: `.github/` (owned by `rh-qs-test-suite`), `compose.yml` (no 
 | `test-e2e` | `rh-qs-test-suite` adds this; implement does not. |
 | `db-upgrade` | The quickstart has a database. |
 | `push-all-images` | Images are published as part of the deploy path. |
-| `verify-secrets` | Per `rh-qs-secure` — greps the tree and rendered templates for credential literals. |
+| `verify-secrets` | Greps the tree and rendered templates for credential literals. |
 | `check-lockfiles` | Lockfiles are committed and must stay in sync with manifests. |
 
 ### Variables
@@ -75,8 +75,8 @@ Never created here: `.github/` (owned by `rh-qs-test-suite`), `compose.yml` (no 
 
 ### Rules
 
-- **No `oc` and no `kubectl` in any target.** All cluster interaction is expressed as Helm. This is
-  the `rh-qs-secure` rule and it applies to generated Makefiles exactly as it applies to agents.
+- **No `oc` and no `kubectl` in any target.** All cluster interaction is expressed as Helm. This
+  applies to generated Makefiles exactly as it applies to agents.
 - A target that exists must work. One that exists and fails is worse than one that is absent,
   because CI will later call it.
 - No target depends on a local runtime.

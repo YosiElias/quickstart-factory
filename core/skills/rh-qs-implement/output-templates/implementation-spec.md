@@ -30,7 +30,7 @@ scope:
   out_of_scope:
     - ".github/workflows/** — owned by rh-qs-test-suite"
     - "README.md and docs/** — owned by rh-qs-document"
-    - "Any oc or kubectl invocation — forbidden; use Helm/Makefile targets per rh-qs-secure"
+    - "Any oc or kubectl invocation — forbidden; use Helm/Makefile targets only"
     - "Cluster deployment and verification — owned by rh-qs-debug-and-deploy"
     - "compose.yml or any local runtime — technology_stack.local_runtime says not required"
   open_questions:
