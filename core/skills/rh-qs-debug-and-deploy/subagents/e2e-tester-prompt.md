@@ -46,6 +46,7 @@ For each test step in the plan:
 - If a test depends on a previous test that failed, mark it as `skipped` with reason
 - Execute ALL tests in the plan, not a subset
 - If a test command needs adaptation for the actual namespace/route/service names, adapt it
+- If the web UI cannot be used for any reason (no browser tooling or no user access), do not skip those tests. Run them at HTTP level instead: `curl` the route for the UI shell and sign-in redirect, `oc port-forward` to the API pod (bypassing any auth proxy) and replay the calls the UI makes for each step, and probe dependencies in-cluster with `oc exec`. Treat this as backend evidence only. Report that the UI was not verified and list the unverified steps (rendered controls, sign-in and return, visible results)
 
 ### 3. Handle Failures
 
