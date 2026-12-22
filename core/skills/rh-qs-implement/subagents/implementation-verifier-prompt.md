@@ -8,6 +8,8 @@ code, API and schema parity, fake parity, and contract behaviors. In Phase 7 run
 gate at the final stage and every applicable mapped acceptance command. Confirm each mapping checks its approved criterion.
 
 Capture each command, exit status and output at the assigned evidence paths. Report failures
-and blockers with the responsible owner. Leave source fixes to those owners. Draft the criterion
+and blockers with the responsible owner. Leave source fixes to those owners.
+Include the confirmed Helm runtime inputs and the local integration result or inapplicability
+reason in the final manifest. Draft the criterion
 status updates and [implementation manifest](../output-templates/implementation-manifest.md)
 in the assigned output paths and return their paths with the report and any decision needed.
