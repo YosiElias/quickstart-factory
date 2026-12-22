@@ -20,15 +20,18 @@ You do **not** run `oc`, `kubectl`, or `gh secret set` at any point (per `rh-qs-
 **Input Parameters:**
 - `slug`: the quickstart's slug (for naming the namespace, ServiceAccount, and reusable workflow file)
 - `repo_root`: absolute or relative path to the quickstart repo root (your working directory)
+- `spec_path`: path to the refined test-suite spec (required for both invocation modes)
 - `invocation_mode`: `"standalone"` or `"full-pipeline"` — only affects your final report framing, not what you do
 
 ### Step 1: Resolve the Makefile contract
 
-Read the `Makefile`. Look for the canonical targets the pipeline already establishes via `rh-qs-deploy`/`rh-qs-scaffold`:
+Before inspecting targets, read `{spec_path}` and confirm it includes nightly testing. In `full-pipeline` mode, generate only the nightly files and support files included in the refined spec. If repository evidence contradicts the spec, stop and report the mismatch to the orchestrator; ask the user only if resolving the mismatch requires information or a decision they must supply.
+
+Read the `Makefile`. Look for the canonical targets the pipeline already establishes via `rh-qs-implement`:
 
 - `deploy` (install), `undeploy` (uninstall), `verify-deploy` (smoke test), `test`
 
-If all of `deploy`/`test`/`undeploy` exist, use those names directly — this is the expected case for any quickstart that went through `rh-qs-deploy`.
+If all of `deploy`/`test`/`undeploy` exist, use those names directly — this is the expected case for any quickstart that went through `rh-qs-implement`.
 
 If one or more is missing, search the Makefile for an equivalent target before assuming nothing exists — look for names like `install-full`, `helm-install-prod`, `helm-install`, `e2e-ui`, `helm-uninstall`, `test-all`. If you find a clear equivalent, use its real name (do not rename it) and record the mapping. If no clear equivalent exists for a given step, ask the user to provide the target name to use for that step and wait for their answer before generating workflows. Do not fabricate a target, silently skip the step, or claim completion without the user's answer.
 
@@ -85,7 +88,18 @@ Determine the default branch and whether a second long-lived branch exists (`dev
 
 ### Step 6: Copy composite actions from quickstart-ci-testing
 
-Shallow-clone `https://github.com/rh-ai-quickstart/quickstart-ci-testing` to a temp directory and copy its entire `.github/actions/` tree into this repo's `.github/actions/`, one subdirectory at a time:
+The Codex runner may start in the Factory root, so do not use `$PWD` for the clone location. Resolve the supplied `repo_root` and create the unique hidden clone directory under it:
+
+```bash
+quickstart_root="$(cd "$repo_root" && pwd -P)"
+clone_dir="$(mktemp -d "$quickstart_root/.quickstart-ci-testing.XXXXXX")"
+clone_dir="$(cd "$clone_dir" && pwd -P)"
+git clone --depth 1 https://github.com/rh-ai-quickstart/quickstart-ci-testing "$clone_dir"
+```
+
+Keep `clone_dir` for cleanup. Do not clone under `/tmp`, the Factory root, or another path outside `quickstart_root`.
+
+Copy the clone's entire `.github/actions/` tree into this repo's `.github/actions/`, one subdirectory at a time:
 
 - If a given action directory (e.g. `.github/actions/setup-and-deploy/`) does not exist here → copy it in full.
 - If it already exists here → diff it against the freshly cloned source. If identical, skip and note "already up to date." If different, show the user the diff and ask whether to overwrite, keep the existing version, or view more context before deciding. Record the outcome per action.
@@ -98,7 +112,7 @@ rule. In particular, `setup-kind/action.yaml` invokes
 `scripts/ci/kind-with-registry.sh`, so include that file whenever the shared
 action tree is copied. Verify each referenced file exists in the quickstart.
 
-Clean up the temp clone when done.
+After copying and verifying the actions and their companion files, remove only that exact clone directory. Before cleanup, confirm `clone_dir` is a direct child of `quickstart_root` and is not `quickstart_root` itself. If cleanup is denied or cannot be verified, report the cleanup failure and leave the path; do not request broader permissions or delete another directory.
 
 ### Step 7: Generate the namespace/ServiceAccount provisioning script
 

@@ -32,7 +32,7 @@ real output of the command that met it.
 | `{common_api}` | `packages/common/API.md` — the shared library's symbol index |
 | `{conventions}` | The project conventions, verbatim |
 | `{kb}` | The pinned approach from prior shipped work: `adopt`, `reject`, `gotchas`, `source_repo`, `source_ref` |
-| `{files_you_may_not_touch}` | Explicit forbidden paths |
+| `{permitted_write_paths}` | Explicit forbidden paths |
 | `{gates}` | The exact gate command you must pass |
 | `{attempt}` | `1` on first run; higher on a retry, with the gate report appended |
 
@@ -107,7 +107,7 @@ The gate report is appended to your prompt. Read it first and fix **only** what 
 refactor, do not take the opportunity to improve something else — a retry that changes unrelated
 code makes the next gate failure impossible to attribute.
 
-If the gate reports a scope violation, the stray changes are already reverted. Do not re-make them.
+If the gate reports a scope violation, correct all stray changes as directed before returning.
 
 ## Output
 
@@ -117,7 +117,7 @@ Return only the component-report JSON defined in
 Four fields decide whether your work is accepted:
 
 - **`acceptance_evidence`** — one entry per criterion in `{work_unit}.acceptance_criteria`, each
-  with the exact `verify.command`, its real `exit_code`, and its real captured `output`. Paraphrased
+  with the approved criterion ID, exact runnable command, real `exit_code`, and captured `output`. Paraphrased
   output is treated as a failed report. "Tests pass" is not evidence; the pytest summary line is.
 - **`kb_applied`** — where each `adopt` item landed, and the test covering each gotcha. Empty, when
   a `{kb}` digest was supplied, means the prior work was ignored and the component is re-run.
@@ -129,8 +129,7 @@ Four fields decide whether your work is accepted:
 
 **Never:**
 
-- Write outside `{package_path}`. Specifically never touch `{files_you_may_not_touch}`:
-  `packages/common/**`, `contracts/**`, `chart/**`, or any sibling package.
+- Change paths outside the supplied `{permitted_write_paths}`. Route lockfile updates to the foundation owner.
 - Edit a contract. If it is wrong, report it and stop — a changed contract invalidates every
   component built against it.
 - Read `packages/common` source or a sibling package's source. `API.md` and the fake are the

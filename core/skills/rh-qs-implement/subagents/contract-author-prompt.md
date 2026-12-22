@@ -128,6 +128,10 @@ Both subagents on either side of an interface need the second answer as much as 
   response in the OpenAPI references a code from the table.
 - The OpenAPI document parses. Verify it — do not assume.
 
+The files are drafts until the independent review passes. For each critical behavior, carry the
+required state and side effects through the provider and consumer contracts, including failures,
+retries, and persistence when the approved requirements call for them.
+
 ## Output
 
 Return only this JSON object.

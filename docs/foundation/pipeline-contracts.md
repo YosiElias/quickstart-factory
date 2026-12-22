@@ -24,13 +24,10 @@ The pipeline passes structured artifacts through these files, in order:
 
 | # | File | Producer | Consumer | Category | Location |
 |---|------|----------|----------|----------|----------|
-| 1 | `architecture-spec.yaml` | rh-qs-architect | rh-qs-scaffold | Spec | `.rhoai-qs/<slug>/.qs-factory/designs/` |
-| 2 | `scaffold-manifest.yaml` | rh-qs-scaffold | rh-qs-implement | Manifest | `.rhoai-qs/<slug>/.qs-factory/pipeline/` |
-| 3 | `implementation-manifest.yaml` | rh-qs-implement | rh-qs-deploy | Manifest | `.rhoai-qs/<slug>/.qs-factory/pipeline/` |
-| 4 | `deploy-manifest.yaml` | rh-qs-deploy | rh-qs-security | Manifest | `.rhoai-qs/<slug>/.qs-factory/pipeline/` |
-| 5 | `security-report.yaml` | rh-qs-security | rh-qs-debug-and-deploy | Report | `.rhoai-qs/<slug>/.qs-factory/pipeline/` |
-| 6 | `deploy-state.yaml` | rh-qs-debug-and-deploy | rh-qs-document | State | `.rhoai-qs/<slug>/.qs-factory/pipeline/` |
-| 7 | `doc-manifest.yaml` | rh-qs-document | rh-qs-ship | Manifest | `.rhoai-qs/<slug>/.qs-factory/pipeline/` |
+| 1 | `architecture-spec.yaml` | rh-qs-architect | rh-qs-implement | Spec | `.rhoai-qs/<slug>/.qs-factory/designs/` |
+| 2 | `implementation-manifest.yaml` | rh-qs-implement | rh-qs-test-suite, rh-qs-debug-and-deploy | Manifest | `.rhoai-qs/<slug>/.qs-factory/pipeline/` |
+| 3 | `deploy-state.yaml` | rh-qs-debug-and-deploy | rh-qs-test-suite (optional), rh-qs-document | State | `.rhoai-qs/<slug>/.qs-factory/pipeline/` |
+| 4 | `doc-manifest.yaml` | rh-qs-document | rh-qs-ship | Manifest | `.rhoai-qs/<slug>/.qs-factory/pipeline/` |
 
 Additionally, the PRD (`.rhoai-qs/<slug>/.qs-factory/prds/prd.md`) produced by rh-qs-discovery is a Markdown file, not YAML, and its format is defined by the PRD template — not this document.
 
@@ -39,7 +36,7 @@ Additionally, the PRD (`.rhoai-qs/<slug>/.qs-factory/prds/prd.md`) produced by r
 ## 1. architecture-spec.yaml
 
 **Producer:** rh-qs-architect
-**Consumer:** rh-qs-scaffold
+**Consumer:** rh-qs-implement
 **Category:** Spec
 **Location:** `.rhoai-qs/<slug>/.qs-factory/designs/architecture-spec.yaml`
 
@@ -169,103 +166,11 @@ dependencies:
 
 ---
 
-## 2. scaffold-manifest.yaml
 
-**Producer:** rh-qs-scaffold
-**Consumer:** rh-qs-implement
-**Category:** Manifest (records what was created)
-
-Lists every file and directory the scaffold skill created, so the implement skill knows the exact repo structure it's working with.
-
-### Schema
-
-```yaml
-spec_version: 1
-quickstart_name: "Spending Transaction Monitor"
-slug: spending-transaction-monitor
-skill: rh-qs-scaffold
-created_at: "2026-07-01T13:00:00Z"
-
-repo:
-  name: spending-transaction-monitor
-  root: "."
-
-packages:
-  - name: api
-    path: packages/api
-    language: python
-    framework: fastapi
-    entry_point: src/main.py
-    test_command: "make test-api"
-  - name: ui
-    path: packages/ui
-    language: typescript
-    framework: react
-    entry_point: src/App.tsx
-    test_command: "make test-ui"
-
-ci_jobs:
-  - name: lint
-    path: .github/workflows/lint.yml
-    trigger: pull_request
-  - name: test
-    path: .github/workflows/test.yml
-    trigger: pull_request
-
-created_files:
-  - path: packages/api/src/main.py
-    type: skeleton
-  - path: packages/api/pyproject.toml
-    type: config
-  - path: packages/ui/src/App.tsx
-    type: skeleton
-  - path: packages/ui/package.json
-    type: config
-  - path: Makefile
-    type: config
-  - path: .github/workflows/lint.yml
-    type: ci
-  - path: .github/workflows/test.yml
-    type: ci
-
-linting:
-  python: ruff
-  typescript: eslint
-  config_files:
-    - path: ruff.toml
-    - path: .eslintrc.json
-
-dependencies:
-  - spec: architecture-spec.yaml
-    fields_used: [components, technology_stack]
-    content_hash: "sha256:..."
-```
-
-### Required fields
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `repo.name` | string | yes | Repository name |
-| `repo.root` | string | yes | Root path within the quickstart's own repo (typically `"."`) — this is separate from where the repo is nested on disk relative to `quickstart-factory`, see [pipeline-convention.md](pipeline-convention.md#nested-quickstart-repos) |
-| `packages` | list | yes | Packages created, each with name, path, language, framework |
-| `packages[].name` | string | yes | Package identifier |
-| `packages[].path` | string | yes | Relative path from repo root |
-| `packages[].language` | string | yes | `python`, `typescript`, etc. |
-| `packages[].framework` | string | yes | `fastapi`, `react`, etc. |
-| `packages[].entry_point` | string | yes | Main file relative to package path |
-| `packages[].test_command` | string | yes | Command to run tests for this package |
-| `ci_jobs` | list | yes | CI workflow files created |
-| `created_files` | list | yes | Every file created, with path and type |
-| `created_files[].type` | enum | yes | `skeleton`, `config`, `ci`, `docs` |
-| `linting` | map | yes | Linter config per language |
-| `dependencies` | list | yes | Upstream specs with `content_hash` |
-
----
-
-## 3. implementation-manifest.yaml
+## 2. implementation-manifest.yaml
 
 **Producer:** rh-qs-implement
-**Consumer:** rh-qs-deploy
+**Consumer:** rh-qs-test-suite, rh-qs-debug-and-deploy
 **Category:** Manifest (records what was implemented)
 
 Documents the endpoints, database models, services, and test coverage produced by the implementation skill.
@@ -329,6 +234,23 @@ packages:
         description: "Backend API base URL"
         example: "http://localhost:8000"
 
+helm:
+  runtime_inputs:
+    - id: external-model-url
+      required: true
+      applies_to: [external-endpoint]
+      value_path: models.external.url
+      action: Set models.external.url in the external endpoint values overlay.
+    - id: external-model-key
+      required: true
+      applies_to: [external-endpoint]
+      resource_ref: {kind: Secret, name: model-credentials, key: api-key}
+      action: Create model-credentials with the api-key key in the target namespace.
+
+verification:
+  tested_commit: <Git source commit tested before committing the final evidence>
+  report: .qs-factory/pipeline/implementation-report.md
+
 test_coverage:
   total_tests: 24
   by_package:
@@ -338,13 +260,18 @@ test_coverage:
   test_result: pass
 
 dependencies:
-  - spec: scaffold-manifest.yaml
-    fields_used: [packages, repo]
-    content_hash: "sha256:..."
   - spec: architecture-spec.yaml
     fields_used: [components]
     content_hash: "sha256:..."
 ```
+
+Each runtime input has a unique `id`, a boolean `required`, an operator `action`, and a
+`value_path` (dotted chart value), a `resource_ref` (kind, name, and applicable key), or both.
+A Secret reference includes its name and key. Store credential values in the referenced
+resource. An omitted or empty `applies_to` applies to every option. Otherwise, list the matching
+deployment option IDs, as discovered by the project analyzer. An explicit empty inventory
+means the chart needs no external inputs. Older manifests may omit the inventory, in which
+case the analyzer derives it from the chart and deployment documentation.
 
 ### Required fields
 
@@ -356,6 +283,9 @@ dependencies:
 | `packages.<name>.db_models` | list | if uses DB | Database models with table names and fields |
 | `packages.<name>.env_vars` | list | yes | Environment variables this package requires |
 | `packages.<name>.routes` | list | if frontend | UI routes with components |
+| `helm.runtime_inputs` | list | for new Helm handoffs | Runtime inputs checked for the selected deployment option |
+| `verification.tested_commit` | string | for new handoffs | Commit whose source was verified |
+| `verification.report` | string | for new handoffs | Committed verification report path |
 | `test_coverage.total_tests` | integer | yes | Number of tests |
 | `test_coverage.test_command` | string | yes | Command to run all tests |
 | `test_coverage.test_result` | enum | yes | `pass` or `fail` |
@@ -363,187 +293,12 @@ dependencies:
 
 ---
 
-## 4. deploy-manifest.yaml
 
-**Producer:** rh-qs-deploy
-**Consumer:** rh-qs-security
-**Category:** Manifest (records deployment artifacts)
 
-Documents the Helm charts, compose services, Containerfiles, routes, and environment variables for the deployment.
-
-### Schema
-
-```yaml
-spec_version: 1
-quickstart_name: "Spending Transaction Monitor"
-slug: spending-transaction-monitor
-skill: rh-qs-deploy
-created_at: "2026-07-01T16:00:00Z"
-
-helm:
-  chart_path: chart
-  dependencies:
-    - name: llm-service
-      chart: ai-architecture-charts/llm-service
-      version: "0.3.0"
-      values_file: chart/values-llm.yaml
-    - name: pgvector
-      chart: ai-architecture-charts/pgvector
-      version: "0.2.1"
-      values_file: chart/values-pgvector.yaml
-  validation:
-    helm_lint: pass
-    helm_template: pass
-
-compose:
-  file: compose.yml
-  services:
-    - name: api
-      build_context: packages/api
-      ports: ["8000:8000"]
-    - name: ui
-      build_context: packages/ui
-      ports: ["3000:3000"]
-    - name: llm-service
-      image: "vllm/vllm-openai:latest"
-      ports: ["8001:8000"]
-    - name: pgvector
-      image: "pgvector/pgvector:pg16"
-      ports: ["5432:5432"]
-
-containerfiles:
-  - package: api
-    path: packages/api/Containerfile
-    base_image: "registry.access.redhat.com/ubi9/python-312:latest"
-    stages: [build, runtime]
-  - package: ui
-    path: packages/ui/Containerfile
-    base_image: "registry.access.redhat.com/ubi9/nodejs-22:latest"
-    stages: [build, runtime]
-
-routes:
-  - name: api
-    path: /api
-    service: api
-    port: 8000
-    tls: edge
-  - name: ui
-    path: /
-    service: ui
-    port: 3000
-    tls: edge
-
-env_vars:
-  - name: LLM_ENDPOINT
-    source: helm_values
-    secret: false
-  - name: PGVECTOR_URL
-    source: kubernetes_secret
-    secret: true
-
-dependencies:
-  - spec: implementation-manifest.yaml
-    fields_used: [packages, test_coverage]
-    content_hash: "sha256:..."
-  - spec: architecture-spec.yaml
-    fields_used: [components, technology_stack]
-    content_hash: "sha256:..."
-```
-
-### Required fields
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `helm.chart_path` | string | yes | Path to the Helm chart directory |
-| `helm.dependencies` | list | yes | Helm chart dependencies with name, chart, version |
-| `helm.validation` | map | yes | Results of `helm lint` and `helm template` |
-| `compose.file` | string | yes | Path to compose file |
-| `compose.services` | list | yes | Compose services with name, build context or image |
-| `containerfiles` | list | yes | Containerfiles with package, path, base image, stages |
-| `routes` | list | yes | Ingress/Route definitions with TLS config |
-| `env_vars` | list | yes | All environment variables with source and secret flag |
-| `dependencies` | list | yes | Upstream specs/manifests with `content_hash` |
-
----
-
-## 5. security-report.yaml
-
-**Producer:** rh-qs-security
-**Consumer:** rh-qs-debug-and-deploy
-**Category:** Report (aggregated scan results)
-
-Aggregates findings from the four parallel security scanners into a single report with severity categories.
-
-### Schema
-
-```yaml
-spec_version: 1
-quickstart_name: "Spending Transaction Monitor"
-slug: spending-transaction-monitor
-skill: rh-qs-security
-created_at: "2026-07-01T17:00:00Z"
-
-overall_status: PASS | PASS_WITH_WARNINGS | BLOCKED
-
-scanners:
-  code:
-    status: PASS | FAIL
-    source_file: .rhoai-qs/spending-transaction-monitor/.qs-factory/pipeline/qs-security-code.yaml
-  containers:
-    status: PASS | FAIL
-    source_file: .rhoai-qs/spending-transaction-monitor/.qs-factory/pipeline/qs-security-containers.yaml
-  helm:
-    status: PASS | FAIL
-    source_file: .rhoai-qs/spending-transaction-monitor/.qs-factory/pipeline/qs-security-helm.yaml
-  dependencies:
-    status: PASS | FAIL
-    source_file: .rhoai-qs/spending-transaction-monitor/.qs-factory/pipeline/qs-security-deps.yaml
-
-findings:
-  - id: sec-1
-    severity: CRITICAL | HIGH | MEDIUM | LOW
-    scanner: code | containers | helm | dependencies
-    description: "Hardcoded database password in packages/api/src/config.py"
-    file: packages/api/src/config.py
-    line: 42
-    remediation: "Move to Kubernetes Secret, reference via env var"
-    status: FIXED | OPEN | ACCEPTED
-    fix_attempt: 1
-
-summary:
-  critical: 0
-  high: 0
-  medium: 2
-  low: 3
-  fixed_during_scan: 1
-
-dependencies:
-  - spec: deploy-manifest.yaml
-    fields_used: [helm, containerfiles, env_vars]
-    content_hash: "sha256:..."
-```
-
-### Required fields
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `overall_status` | enum | yes | `PASS`, `PASS_WITH_WARNINGS`, or `BLOCKED` |
-| `scanners` | map | yes | Per-scanner status with source file reference |
-| `scanners.<name>.status` | enum | yes | `PASS` or `FAIL` |
-| `scanners.<name>.source_file` | string | yes | Path to the individual scanner's output |
-| `findings` | list | yes | All findings (may be empty if none) |
-| `findings[].severity` | enum | yes | `CRITICAL`, `HIGH`, `MEDIUM`, or `LOW` |
-| `findings[].scanner` | enum | yes | Which scanner found this |
-| `findings[].status` | enum | yes | `FIXED`, `OPEN`, or `ACCEPTED` (user accepted the risk) |
-| `summary` | map | yes | Count of findings by severity |
-| `dependencies` | list | yes | Upstream specs/manifests with `content_hash` |
-
----
-
-## 6. deploy-state.yaml
+## 3. deploy-state.yaml
 
 **Producer:** rh-qs-debug-and-deploy
-**Consumer:** rh-qs-document
+**Consumers:** rh-qs-test-suite (optional), rh-qs-document
 **Category:** State (cluster health snapshot)
 
 Captures the final state of all deployed resources after the debug loop completes.
@@ -631,11 +386,8 @@ e2e_results:
       status: pass
 
 dependencies:
-  - spec: security-report.yaml
-    fields_used: [overall_status, findings]
-    content_hash: "sha256:..."
-  - spec: deploy-manifest.yaml
-    fields_used: [helm, routes, env_vars]
+  - spec: implementation-manifest.yaml
+    fields_used: [helm, packages, test_coverage]
     content_hash: "sha256:..."
 ```
 
@@ -651,7 +403,7 @@ dependencies:
 | `resources[].kind` | string | yes | Kubernetes resource kind |
 | `resources[].name` | string | yes | Resource name |
 | `resources[].status` | enum | yes | `HEALTHY`, `UNHEALTHY`, or `PENDING` |
-| `missing_resources` | list | no | Resources expected from `deploy-manifest.yaml` but not found on the cluster |
+| `missing_resources` | list | no | Resources expected from the implementation manifest but not found on the cluster |
 | `debug_history` | list | yes | Per-resource debug attempts (empty list if no debugging needed) |
 | `debug_history[].attempts` | integer | yes | Number of debug iterations (0 if healthy on first scan) |
 | `debug_history[].root_cause_category` | enum | no | `security-context`, `storage`, `networking`, `config`, `image`, `dependency`, `resource-limits`, `other` |
@@ -663,7 +415,7 @@ dependencies:
 
 ---
 
-## 7. doc-manifest.yaml
+## 4. doc-manifest.yaml
 
 **Producer:** rh-qs-document
 **Consumer:** rh-qs-ship
@@ -738,9 +490,7 @@ dependencies:
   - spec: architecture-spec.yaml
     fields_used: [components, architecture_diagram_path]
     content_hash: "sha256:..."
-  - spec: security-report.yaml
-    fields_used: [overall_status, summary]
-    content_hash: "sha256:..."
+
 ```
 
 ### Required fields

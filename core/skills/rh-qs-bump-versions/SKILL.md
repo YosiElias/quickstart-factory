@@ -23,7 +23,7 @@ description: |
 2. Proposes a **minimal bump plan** (only what the user requested or what CVEs require)
 3. Updates versions and refreshes lockfiles (`uv lock`, `pnpm install`)
 4. Runs quality gates: `make lint`, `make test`, `make helm-lint`, `make helm-template`
-5. Optionally re-runs **`rh-qs-verify-build`** and **`rh-qs-verify-deploy`** when cluster-facing charts change
+5. Recommends **`rh-qs-debug-and-deploy`** on a test namespace when cluster-facing charts change
 
 ## Workflow
 
@@ -34,7 +34,7 @@ description: |
 - [ ] 4. Refresh lockfiles (uv lock, pnpm install --lockfile-only)
 - [ ] 5. Run make lint && make test && make helm-lint && make helm-template
 - [ ] 6. Document changes in PR body or CHANGELOG snippet
-- [ ] 7. If Helm subcharts changed → recommend rh-qs-verify-deploy on a test namespace
+- [ ] 7. If Helm subcharts changed → recommend rh-qs-debug-and-deploy on a test namespace
 ```
 
 ## Version locations
@@ -76,11 +76,10 @@ make lint test helm-lint helm-template
 
 - Updated version pins and lockfiles
 - Short summary of what changed and why
-- Recommendation to run verify-build / verify-deploy when deploy surface changed
+- Recommendation to run local gates and rh-qs-debug-and-deploy when the deployment surface changed
 
 ## References
 
 - [ai-architecture-charts](https://github.com/rh-ai-quickstart/ai-architecture-charts)
 - [Makefile CI contract](../rh-qs-test-suite/references/makefile-ci-contract.md)
-- **`rh-qs-verify-build`** — local build after bump
-- **`rh-qs-verify-deploy`** — cluster check after chart bump
+- **`rh-qs-debug-and-deploy`** — cluster check after a chart bump

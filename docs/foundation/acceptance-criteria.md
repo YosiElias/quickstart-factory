@@ -40,9 +40,7 @@ Not every criterion needs the user to sign off. The rule:
 |-------|-------------------------------------|---------------------|
 | rh-qs-discovery | All — the PRD is a user-driven conversation | None |
 | rh-qs-architect | Component choices, GPU budget, deployment mode | Chart existence, circular dependency checks |
-| rh-qs-scaffold | None (scaffold is deterministic from the architecture spec) | File creation, CI job presence, linting config |
 | rh-qs-implement | None (implementation follows the spec) | Tests pass, endpoints exist, no placeholder strings |
-| rh-qs-deploy | None (deployment follows architecture + implementation) | Helm lint, helm template, Containerfile builds |
 | rh-qs-security | Whether to accept `HIGH` findings and proceed | `CRITICAL` findings (always block), scanner execution |
 | rh-qs-debug-and-deploy | Non-OpenShift source code changes during debug | Config/infra fixes, health scans |
 | rh-qs-document | All — documentation quality is subjective | Make targets exist, URLs well-formed, diagram matches |

@@ -2,9 +2,9 @@
 name: rh-qs-discovery
 description: >-
   Ideation and interview phase for new AI Quickstarts. Orchestrates PRD
-  structuring and backlog matching subagents to produce a validated PRD.
-  Supports structured interviews, uploaded documents, and gap analysis.
-argument-hint: "Start a new quickstart idea, upload documents, or analyze coverage gaps"
+  structuring and validation subagents to produce a validated PRD. Supports
+  structured interviews, uploaded documents, and optional user-provided backlog context.
+argument-hint: "Start a new quickstart idea or upload documents"
 allowed-tools: Bash, Read, Write, Edit, Agent
 ---
 
@@ -18,10 +18,8 @@ Produce a validated Product Requirements Document (PRD) at `.rhoai-qs/<slug>/.qs
 
 ## Input
 
-- User says **"hello"** (guided from scratch)
 - **"I want to build X"** (idea-driven)
 - User uploads or pastes a document with ideas (design doc, meeting notes, issue text)
-- **"Identify gaps"** / **"Coverage analysis"** (gap analysis mode — see below)
 - **"Continue <quickstart>"** / **"Refine the <quickstart> PRD"** (resuming an existing idea)
 
 ## Supporting Documents
@@ -51,7 +49,7 @@ Produce a validated Product Requirements Document (PRD) at `.rhoai-qs/<slug>/.qs
 
 `rh-qs-discovery` is the pipeline's entry point, so this phase behaves differently depending on whether this is a **brand-new idea** or the user is **continuing/refining an existing one**:
 
-- **Brand-new idea** ("I want to build X", uploading a fresh document, saying "hello" to start from scratch): skip this phase entirely — there is no slug yet. It gets created in Phase 4 once the idea has a name.
+- **Brand-new idea** ("I want to build X" or uploading a fresh document): skip this phase entirely — there is no slug yet. It gets created in Phase 4 once the idea has a name.
 - **Continuing an existing idea** ("continue mortgage-processor", "refine the fraud-detector PRD", or an ambiguous "continue where we left off"): spawn the **validation-skill subagent** to resolve which quickstart this session is about:
 
 ```python
@@ -82,15 +80,9 @@ Accept the user's input and determine the input type:
 
 Extract initial keywords for the backlog check: technologies mentioned, industry/domain, AI capabilities, use case pattern.
 
-### Phase 2: Backlog Check
+### Phase 2: Optional Backlog Context
 
-Check if this idea already exists in the backlog:
-
-```bash
-python3 core/skills/gh-backlog-reader/scripts/read_backlog.py --search "<keywords>"
-```
-
-Spawn the **backlog-matcher subagent** to compare the idea against the backlog:
+If the user supplies an existing issue, exported issue data, or another backlog summary, extract the issue numbers, titles, bodies, labels, and assignees. Then spawn the **backlog-matcher subagent** to compare the idea against that supplied context:
 
 ```python
 Agent(
@@ -111,19 +103,11 @@ Based on the match report:
 - **`similar`**: Present matches and ask: extend the existing issue, or create a distinct PRD?
 - **`unique`**: Proceed to Phase 3.
 
-Record the user's decision in the discovery spec.
+If no backlog context was supplied, record `status: not_provided` and proceed. Do not fetch or create issues from this skill.
 
-### Phase 3: Issue Destination
+### Phase 3: Record Issue Context
 
-**Ask the user** where to store feature requests and backlog items before creating issues:
-
-| Destination | Repo / tool | Use when |
-|-------------|-------------|----------|
-| **Quickstart backlog** (default) | `rh-ai-quickstart/ai-quickstart-contrib` | Standard quickstart suggestions — use **`gh-issue-creator`** |
-| **RFE (Request for Enhancement)** | [opendatahub-io/rfe-creator](https://github.com/opendatahub-io/rfe-creator) | Platform or OpenShift AI product feedback; partners may lack access — confirm first |
-| **Strategy / roadmap** | [opendatahub-io/strat-creator](https://github.com/opendatahub-io/strat-creator) | Strategic themes, not a single quickstart implementation |
-
-Record the chosen destination. The issue URL will be added to the PRD header when an issue is created.
+If the user already has a backlog or tracking issue, record its URL in the discovery spec and PRD header. Issue creation and backlog management happen outside this skill. Leave the issue URL empty when no issue exists.
 
 ### Phase 4: Generate Discovery Spec
 
@@ -342,18 +326,14 @@ gh repo create rh-ai-quickstart/<slug> --public --source=. --remote=origin --pus
 
 Never use `gh repo create --clone`: it takes no destination argument (it always creates `./<name>` in the cwd), and on failure `cloneWithRetry` treats exit 128 as retryable — it retries three times over ~9 s, then fails **after the repo already exists on GitHub**, so a re-run hits "name already taken".
 
-`rh-qs-scaffold` will not proceed until this remote is set.
+Record whether the remote is set. `rh-qs-implement` warns when it is missing but can still complete the local implementation.
 
 ## Gap Analysis Mode
 
-When the user asks to identify gaps (absorbs rh-qs-quickstart-identifier), **skip Phase 0** — this mode surveys the whole backlog and doesn't apply to one specific quickstart:
+When the user explicitly asks for a coverage-gap analysis and supplies current backlog or catalog data, **skip Phase 0** — this mode surveys the supplied data and doesn't apply to one specific quickstart:
 
-1. Fetch the backlog:
-   ```bash
-   python3 core/skills/gh-backlog-reader/scripts/read_backlog.py --summary
-   python3 core/skills/gh-backlog-reader/scripts/read_backlog.py --detail
-   ```
-2. Read [references/industry-trends.md](./references/industry-trends.md) (if available)
+1. Normalize the supplied backlog or catalog data into issues, quickstarts, industries, and technologies.
+2. Incorporate any user-supplied industry, technology, or coverage context
 3. Compare coverage by industry, technology, and use case
 4. Propose 3-5 new quickstart ideas with rationale
 5. Save report to `.reports/gap-analysis-<date>.md` using the template from [references/gap-analysis-template.md](./references/gap-analysis-template.md)
@@ -366,7 +346,7 @@ If the user wants to pursue one of the proposed ideas, transition into the stand
 - Preserve the user's language — use their words in the PRD, not your rephrasing
 - Flag ambiguities as open questions rather than resolving them yourself
 - Use the validation-skill subagent when continuing an existing idea — never guess the slug
-- Use the backlog-matcher subagent before starting the interview
+- Use the backlog-matcher subagent before the interview when the user supplies backlog context
 - Spawn the prd-griller subagent once in Phase 6.5 when coverage allows, then work its question graph in dependency-ordered rounds yourself — no re-spawning between rounds
 - Use the prd-validator subagent for every Phase 7 review pass — never self-grade the draft you just wrote
 - Update the discovery spec as the interview progresses
@@ -377,7 +357,7 @@ If the user wants to pursue one of the proposed ideas, transition into the stand
 - Invent requirements the user didn't state
 - Pre-decide the technology stack — that's `rh-qs-architect`'s job
 - Assume GPU is needed without evidence
-- Skip the backlog check
+- Fetch backlog data or create backlog issues
 - Resolve open questions without asking the user
 - Treat the prd-griller's or prd-validator's recommendations as decided — both are suggestions; the user (griller) or you with full context (validator) still decide
 - Force the prd-griller step when PRD coverage is too low to grill, or when the user wants to skip it

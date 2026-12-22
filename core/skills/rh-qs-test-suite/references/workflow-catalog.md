@@ -51,7 +51,7 @@ Full action inventory, skeletons, and the namespace/ServiceAccount provisioning 
 
 | Design testing level | Workflows to add |
 |---------------------|------------------|
-| Unit + lint only | `pr-checks.yml` (or keep scaffold `ci.yaml`) |
+| Unit + lint only | `pr-checks.yml` (or keep an existing quality workflow) |
 | Helm render validation | `pr-checks.yml` → `helm-export-validate` job |
 | API + DB integration on Kind | `pr-e2e-tests.yml` + shared `quickstart-ci-testing` actions |
 | LLM quality / RAG evals | `pr-e2e-tests.yml` + eval artifact steps |

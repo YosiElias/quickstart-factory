@@ -26,7 +26,7 @@ Self-contained, following the standard subagent structure from [skill-directory-
 
 | Input | Description |
 |-------|-------------|
-| `user_message` | The user's raw request for this session (e.g., "deploy mortgage-processor", "continue the fraud idea", "run rh-qs-deploy") |
+| `user_message` | The user's raw request for this session (e.g., "deploy mortgage-processor", "continue the fraud idea", "run rh-qs-debug-and-deploy") |
 | `existing_slugs` | List of the directories under `.rhoai-qs/`. Every one of them is a quickstart — there is nothing to filter out (see [pipeline-convention.md](pipeline-convention.md#the-two-invariants)) |
 | `is_entry_point` | `true` only for `rh-qs-discovery`; changes how a zero-match result is handled |
 | `calling_skill` | Name of the skill invoking this subagent (for logging/messaging only) |
@@ -34,11 +34,11 @@ Self-contained, following the standard subagent structure from [skill-directory-
 The main agent runs the listing command itself — the subagent never has filesystem access, it only reasons over the list it's given. The exact command depends on where the calling skill runs (see [pipeline-convention.md](pipeline-convention.md#where-skills-run-and-why-it-matters-for-paths)):
 
 ```bash
-# Skills running at the quickstart-factory root (discovery, architect, scaffold):
+# Skills running at the quickstart-factory root (discovery, architect):
 ls -1 .rhoai-qs/ 2>/dev/null
 
 # Skills running inside .rhoai-qs/<slug>/ itself
-# (implement, deploy, verify-deploy, document, test-suite, ship):
+# (implement, debug-and-deploy, test-suite, document, ship):
 ls -1 ../ 2>/dev/null
 ```
 
@@ -99,7 +99,7 @@ Use plain `ls`, not `find`: `find -printf` is GNU-only and breaks on macOS, and 
   "confidence": "high",
   "confirm_with_user": false,
   "question_for_user": null,
-  "error_message": "No quickstarts found under .rhoai-qs/. rh-qs-deploy requires an existing PRD and design — run rh-qs-discovery first."
+  "error_message": "No quickstarts found under .rhoai-qs/. rh-qs-debug-and-deploy requires an existing quickstart — run rh-qs-discovery first."
 }
 ```
 
@@ -118,13 +118,13 @@ Use plain `ls`, not `find`: `find -printf` is GNU-only and breaks on macOS, and 
 Every subsequent phase constructs paths using the resolved `slug`, in whichever form matches the calling skill's own working directory:
 
 ```
-# From the quickstart-factory root (discovery, architect, scaffold):
+# From the quickstart-factory root (discovery, architect):
 .rhoai-qs/<slug>/.qs-factory/pipeline/<skill>-spec.yaml
 .rhoai-qs/<slug>/.qs-factory/prds/prd.md
 .rhoai-qs/<slug>/.qs-factory/designs/architecture-spec.yaml
 
-# From inside .rhoai-qs/<slug>/ itself (implement, deploy, verify-deploy,
-# document, test-suite, ship):
+# From inside .rhoai-qs/<slug>/ itself (implement, debug-and-deploy,
+# test-suite, document, ship):
 .qs-factory/pipeline/<skill>-spec.yaml
 .qs-factory/prds/prd.md
 .qs-factory/designs/architecture-spec.yaml

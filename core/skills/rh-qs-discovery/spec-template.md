@@ -6,7 +6,7 @@ description: Template for discovery specification YAML file structure
 
 This template defines the structure of `.rhoai-qs/<slug>/.qs-factory/pipeline/discovery-spec.yaml` — the interview plan and PRD tracking document that serves as the contract between initial input analysis and PRD generation.
 
-Discovery is the first skill in the pipeline, so this spec has no upstream dependencies. It tracks what information has been gathered, what questions remain, and whether the idea is unique in the backlog.
+Discovery is the first skill in the pipeline, so this spec has no upstream dependencies. It tracks what information has been gathered, what questions remain, and what backlog context, if any, the user supplied.
 
 ## File Location
 
@@ -53,7 +53,7 @@ interview_plan:
 
 # ─── Backlog Check ───────────────────────────────────────
 backlog_check:
-  status: "<duplicate|similar|unique>"
+  status: "<not_provided|duplicate|similar|unique>"
   matches:
     - issue_number: <N>
       title: "<Issue title>"
@@ -64,8 +64,7 @@ backlog_check:
 
 # ─── Issue Destination ───────────────────────────────────
 issue_destination:
-  repo: "<Chosen destination repo>"
-  issue_url: "<URL if issue was created, empty string if not yet>"
+  issue_url: "<User-provided issue URL, empty string if none>"
 
 # ─── Acceptance Criteria ─────────────────────────────────
 acceptance_criteria:
@@ -103,7 +102,7 @@ validation_rules:
     check: "AI touchpoints section identifies at least one AI capability — if none, the quickstart should be rejected"
     severity: blocker
   - id: vr-3
-    check: "Backlog check was performed and result recorded"
+    check: "Backlog-context decision is recorded, including not_provided when no context was supplied"
     severity: blocker
   - id: vr-4
     check: "Slug follows naming convention (lowercase, hyphenated, no special characters)"
@@ -153,7 +152,7 @@ The interview plan tracks the discovery process — which PRD sections have been
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `status` | string | `duplicate`, `similar`, or `unique` — from backlog-matcher subagent |
+| `status` | string | `not_provided`, `duplicate`, `similar`, or `unique` — `not_provided` when the user supplied no backlog context |
 | `matches` | list | Matching issues with overlap details |
 | `decision` | string | User's decision after seeing matches |
 | `decision_rationale` | string | Why the user chose this path |
@@ -162,8 +161,7 @@ The interview plan tracks the discovery process — which PRD sections have been
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `repo` | string | Destination repo for the issue (e.g., `rh-ai-quickstart/ai-quickstart-contrib`) |
-| `issue_url` | string | GitHub issue URL if created, empty string if not yet |
+| `issue_url` | string | User-provided GitHub issue URL, empty string when no issue exists |
 
 ### Acceptance Criteria
 
@@ -267,7 +265,7 @@ validation_rules:
     check: "AI touchpoints section identifies at least one AI capability"
     severity: blocker
   - id: vr-3
-    check: "Backlog check was performed and result recorded"
+    check: "Backlog-context decision is recorded, including not_provided when no context was supplied"
     severity: blocker
   - id: vr-4
     check: "Slug follows naming convention"

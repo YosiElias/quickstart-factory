@@ -134,7 +134,7 @@ Each KB file uses YAML frontmatter for retrieval scoring. See the Knowledge Base
 
 Static reference material the skill or its subagents may consult. Unlike knowledge-base files, references are not scored or retrieved dynamically — they are read directly when needed.
 
-Existing skills already use this pattern (e.g., `rh-qs-deploy/references/helm-llamastack.md`, `rh-qs-architect/references/ai-architecture-charts.md`).
+Existing skills already use this pattern (e.g., `rh-qs-implement/references/helm-llamastack.md`, `rh-qs-architect/references/ai-architecture-charts.md`).
 
 ## Critical Design Rule: Subagent Delegation
 
@@ -213,7 +213,7 @@ core/skills/implementation/rh-qs-implement/
 │   │   # Phase 0 — resolves which quickstart slug this session is for
 │   │
 │   ├── test-writer-prompt.md
-│   │   # Generates tests from PRD + architecture + scaffold manifest
+│   │   # Generates tests from PRD + architecture spec
 │   │   # On resume: reads test-results.yaml, adjusts tests only
 │   │   # if over-specified or wrong
 │   │
@@ -238,7 +238,7 @@ core/skills/implementation/rh-qs-implement/
 
 ```
 Phase 0: Resolve quickstart slug (validation-skill)
-Phase 1: Read scaffold-manifest.yaml from .rhoai-qs/<slug>/.qs-factory/pipeline/ and architecture-spec.yaml from .rhoai-qs/<slug>/.qs-factory/designs/
+Phase 1: Read architecture-spec.yaml and architecture-diagram.mmd from .rhoai-qs/<slug>/.qs-factory/designs/
 Phase 2: Generate implementation-spec.yaml → user approval
 Phase 3: Spawn db-schema subagent (dependency)
 Phase 4: Spawn backend-implementer + frontend-implementer in parallel
